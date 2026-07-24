@@ -260,6 +260,14 @@ someone else's headroom.
 Reservation is created at `buy()`, **not** at `ship()`: an unsold call is not an
 obligation and must not constrain the AMM leg.
 
+**Premium is a plain `safeTransferFrom(buyer → maker)`, not an `AQUA.push`.**
+`push` transfers to the maker's wallet regardless, so the only thing pushing
+would add is a virtual-balance credit — and nothing reads the call strategy's
+`strikeAsset` balance (unlike the AMM leg, where balances drive the curve), while
+`dock` zeroes virtual balances without transferring. The credit would cost an
+extra approve and an app custody hop to change a number no code consults. Demo
+P&L reads wallet-balance deltas.
+
 ### GuardedXYCApp
 
 `XYCSwap`'s `Strategy` and constant-product math unchanged. Both swap entry
@@ -281,35 +289,53 @@ All rounding favors the maker, matching SwapVM's convention:
 
 ## Lifecycle
 
+Demo parameters are chosen so that **both legs are genuinely live at the same
+time**. An earlier draft used notional 10 WETH against a 10 WETH wallet, which
+drops headroom to zero the instant the call sells — the guard is visible, but the
+AMM leg freezes completely and the "one balance earns twice" claim dies at
+exactly the moment it should be demonstrated. Notional is 6 of 10 so there is
+real residual headroom, and the guard binds at a *boundary* rather than at t=0.
+
+The strike sits above the AMM leg's own implied price, so the narrative is
+coherent: the maker quotes a market at 4000 and has sold a 4400 call on the same
+coins. Note the strike need not track real mainnet spot — the AMM leg is the
+maker's own quoted curve, determined by the balances they ship, so the mechanics
+are self-consistent at any pinned block. Spot affects only plausibility.
+
 ```
-T0  maker approves WETH + USDC to Aqua                            once, forever
+T0  maker wallet: 10 WETH + 50k USDC; approves both to Aqua       once, forever
 
 T1  ship(CoveredCallApp, abi.encode(callStrategy),
-         [WETH, USDC], [10e18, 0])
+         [WETH, USDC], [6e18, 0])          strike 4400e6, premium 300e6, +7d
 T2  ship(GuardedXYCApp,  abi.encode(xycStrategy),
-         [WETH, USDC], [10e18, 40_000e6])
+         [WETH, USDC], [10e18, 40_000e6])  implied 4000 USDC/WETH
 
-    20 virtual WETH against 10 real WETH. Legal — and today, a race.
+    16 virtual WETH against 10 real WETH. Legal — and today, a race.
     reserved = 0, so the AMM leg is unconstrained while the call is unsold.
 
-T3  buyer.buy(callStrategy)     → premium USDC to maker
-                                → guard.reserve(maker, WETH, 10e18)
-    headroom = balanceOf(maker, WETH) − 10e18 = 0
+T3  buyer.buy(callStrategy)     → 300 USDC premium to maker's wallet
+                                → guard.reserve(maker, WETH, 6e18)
+    headroom = 10 − 6 = 4 WETH        ← both legs live simultaneously
 
-T4a AMM taker pulls WETH        → pull ✓ callback ✓ push ✓
-                                → assertSolvent ✗ REVERT
-T4b AMM taker pushes WETH       → maker WETH 10→12 → headroom 2 → OK
+T4a AMM sells 4 WETH            → headroom 0, still solvent ✓
+T4b AMM sells 1 more WETH       → pull ✓ callback ✓ push ✓
+                                → assertSolvent ✗ REVERT      boundary, not cliff
+T4c AMM buys WETH instead       → maker WETH 6→8 → headroom 2 → OK
 
     The reservation blocks one direction and leaves the other open, so the
     AMM leg can earn its way back into headroom. That asymmetry is the product.
 
-T5  holder.exercise(5e18)       → push 20_000e6 USDC, pull 5 WETH
-                                → outstanding 10→5, reservation 10→5
+T5  holder.exercise(6e18)       → push 26_400e6 USDC, pull 6 WETH
+                                → SUCCEEDS even with the AMM drawn to the line
+                                → outstanding 6→0, reservation released
 
-T6  expire()                    → release 5 → AMM regains full headroom
+T6  (unexercised variant) expire() after +7d → release → full headroom restored
 
 T7  dock both strategies (all tokens each). Re-shipping needs a NEW salt.
 ```
+
+Maker's outcome: 300 USDC premium **plus** AMM spread on 4 WETH of flow, both
+earned on the same 10 WETH, with the sold call honored throughout.
 
 ## Error handling
 
