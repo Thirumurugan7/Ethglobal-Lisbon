@@ -57,6 +57,9 @@ contract SolvencyGuard is ISolvencyGuard {
         _reservations[maker][token][msg.sender][strategyHash] = amount;
         _totalReserved[maker][token] += amount;
 
+        uint256 bal = IERC20(token).balanceOf(maker);
+        require(bal >= _totalReserved[maker][token], InsufficientHeadroom(maker, token, bal, _totalReserved[maker][token]));
+
         emit Reserved(maker, token, msg.sender, strategyHash, amount);
     }
 

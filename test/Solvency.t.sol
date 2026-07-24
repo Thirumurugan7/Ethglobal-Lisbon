@@ -73,6 +73,28 @@ contract SolvencyTest is ForkBase {
         assertEq(WETH.balanceOf(maker), 1 ether, "no obligation means no constraint");
     }
 
+    /// @notice Reproduces the fuzzer-found ordering bug: with the call still
+    ///         unsold, `reserve()` isn't in play yet so the AMM leg can freely
+    ///         drain the wallet below the call's notional. `buy()` must then
+    ///         refuse to reserve collateral the wallet no longer holds — the
+    ///         `amount <= shipped` authorization check alone would pass here
+    ///         (6 <= 6 shipped) even though the live wallet only has 2 WETH.
+    function test_buyRevertsWhenAmmAlreadyDrainedCollateral() public {
+        assertEq(guard.totalReserved(maker, address(WETH)), 0);
+
+        // Drain the AMM leg down to 2 WETH, below the call's 6 ether notional.
+        taker.swapOut(xyc, xs, false, 8 ether, type(uint256).max);
+        assertEq(WETH.balanceOf(maker), 2 ether, "wallet drained below call notional");
+
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                ISolvencyGuard.InsufficientHeadroom.selector, maker, address(WETH), 2 ether, 6 ether
+            )
+        );
+        vm.prank(buyer);
+        call_.buy(cs);
+    }
+
     function test_headroomAfterSaleIsBalanceMinusNotional() public {
         _sellTheCall();
         assertEq(guard.headroom(maker, address(WETH)), 4 ether, "10 real - 6 reserved");
