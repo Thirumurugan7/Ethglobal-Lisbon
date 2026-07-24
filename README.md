@@ -125,8 +125,10 @@ Tests run against the **real deployed Aqua**, not a mock.
 
 ## Notes on Aqua
 
-Four behaviors found by reading the source, each pinned by a test in
-`test/AquaSemantics.t.sol`:
+Four behaviors found by reading the source, each pinned by a test: three by
+tests in `test/AquaSemantics.t.sol`, and the flash-callback/contract-taker
+requirement by `test_swapExactInRevertsWhenTakerIsEOA` in
+`test/GuardedXYC.t.sol`.
 
 - Swaps are **flash-callback**: output is pulled first, then the taker's callback
   must `push`. Since `push` transfers from `msg.sender`, **an EOA taker cannot
@@ -145,12 +147,14 @@ contract.
 
 ## Test coverage
 
-All counts below are from a full `forge test --summary` run: **53 tests across
+All counts below are from a full `forge test --summary` run: **54 tests across
 8 suites, 0 failures.**
 
 - `AquaAppBase.t.sol` — 3 tests, the shared per-strategy reentrancy lock
 - `Phase0Sanity.t.sol` — 1 test, resolves and probes the live Aqua deployment
-- `GuardedXYC.t.sol` — 4 tests, AMM quoting and swap mechanics
+- `GuardedXYC.t.sol` — 5 tests, AMM quoting and swap mechanics, including that
+  a taker without a callback-implementing contract (e.g. a plain EOA) cannot
+  swap
 - `SolvencyGuard.t.sol` — 15 tests, reservation accounting and authorization
 - `CoveredCall.t.sol` — 14 tests, option mechanics
 - `AquaSemantics.t.sol` — 5 tests, protocol behavior regressions

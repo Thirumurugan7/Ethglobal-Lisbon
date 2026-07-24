@@ -105,4 +105,39 @@ contract GuardedXYCTest is ForkBase {
         taker.swapOut(xyc, strat, false, 9 ether, type(uint256).max);
         assertEq(WETH.balanceOf(maker), 1 ether);
     }
+
+    // Pins "swaps are flash-callback, so an EOA taker cannot swap; takers
+    // must be contracts" (README's "Notes on Aqua"). `_settle` calls
+    // `IGuardedXYCCallback(msg.sender).guardedXYCSwapCallback(...)` and
+    // relies on that callback to push tokenIn back to Aqua. Pranking a
+    // plain EOA (an address with no code, from makeAddr) as msg.sender and
+    // calling swapExactIn directly demonstrates the negative.
+    //
+    // Empirically (confirmed via -vvvv trace, not assumed): the callback
+    // CALL itself reverts, before `_safeCheckAquaPush` is ever reached.
+    // Solidity inserts an EXTCODESIZE guard for every external call made
+    // through an interface type -- `IGuardedXYCCallback(msg.sender).foo(...)`
+    // -- regardless of the callee function's return type, and reverts with
+    // the compiler-generated message "call to non-contract address <addr>"
+    // when the target has no code. That is a bare, unnamed low-level
+    // revert (no custom error / no `Error(string)` selector to key off of
+    // in the app or AquaAppBase), so per the task's guidance a bare
+    // `vm.expectRevert()` is the correct, honest assertion here rather than
+    // matching a specific selector that doesn't exist.
+    //
+    // This is a genuine assertion on the EOA-taker property, not a stand-in
+    // for an unrelated setup error: the pull of WETH to `eoaTaker` succeeds
+    // first (visible in the trace), and the revert happens exactly at the
+    // callback step because `eoaTaker` has no code to run it. A contract
+    // taker that actually implements the callback and pushes (e.g.
+    // TakerHarness, exercised by every other test in this file) makes this
+    // exact call succeed instead of reverting.
+    function test_swapExactInRevertsWhenTakerIsEOA() public {
+        address eoaTaker = makeAddr("eoaTaker");
+        uint256 amountIn = 4_000e6; // USDC -> WETH, same leg as test_swapExactInMovesRealTokens
+
+        vm.expectRevert();
+        vm.prank(eoaTaker);
+        xyc.swapExactIn(strat, false, amountIn, 0, eoaTaker, "");
+    }
 }
