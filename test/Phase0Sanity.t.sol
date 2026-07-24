@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.30;
 
-import {console2} from "forge-std/Test.sol";
 import {ForkBase} from "./ForkBase.sol";
 
 contract Phase0SanityTest is ForkBase {

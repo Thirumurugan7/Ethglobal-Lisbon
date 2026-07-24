@@ -9,11 +9,6 @@ abstract contract ForkBase is Test {
     // Resolved in Task 1 Step 6: the deployed AquaRouter address on mainnet.
     // EIP-55 checksum verified; do not re-case from memory.
     address constant AQUA_ADDRESS = 0x1111113CCf1426A8E30e2bfF5E005d929bF6a90a;
-    // Pinned for deterministic token balances across runs. Verified reachable
-    // via https://ethereum-rpc.publicnode.com (serves historical state at this
-    // recent block; no archive node required). See task-2-report.md for the
-    // verification runs.
-    uint256 constant FORK_BLOCK = 25604521;
 
     IAqua constant AQUA = IAqua(AQUA_ADDRESS);
     IERC20 constant WETH = IERC20(0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2);
@@ -24,7 +19,15 @@ abstract contract ForkBase is Test {
     address arber = makeAddr("arber");
 
     function _forkAndFund() internal {
-        vm.createSelectFork(vm.rpcUrl("mainnet"), FORK_BLOCK);
+        // FORK_BLOCK is optional: unset (or 0) forks at latest, which works on
+        // any RPC endpoint. Setting it pins a specific block for byte-identical
+        // reruns, but requires an archive-capable endpoint.
+        uint256 pin = vm.envOr("FORK_BLOCK", uint256(0));
+        if (pin == 0) {
+            vm.createSelectFork(vm.rpcUrl("mainnet"));
+        } else {
+            vm.createSelectFork(vm.rpcUrl("mainnet"), pin);
+        }
 
         deal(address(WETH), maker, 10 ether);
         deal(address(USDC), maker, 50_000e6);

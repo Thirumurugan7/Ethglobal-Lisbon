@@ -98,6 +98,7 @@ contract SolvencyGuardTest is ForkBase {
         app.reserve(maker, h, address(WETH), 6 ether);
         app.decrease(maker, h, address(WETH), 2 ether);
         assertEq(guard.totalReserved(maker, address(WETH)), 4 ether);
+        assertEq(guard.reservationOf(maker, address(WETH), address(app), h), 4 ether);
     }
 
     function test_releaseZeroesReservation() public {
@@ -131,5 +132,79 @@ contract SolvencyGuardTest is ForkBase {
     function test_zeroReserveReverts() public {
         vm.expectRevert(ISolvencyGuard.ZeroAmount.selector);
         app.reserve(maker, h, address(WETH), 0);
+    }
+
+    // --- Multi-reservation coverage for `_totalReserved` running-sum logic ---
+    //
+    // Every test above exercises at most one live reservation, so none can
+    // distinguish `_totalReserved[maker][token] += amount` from `= amount`.
+    // These tests hold two simultaneous reservations against the same
+    // (maker, WETH) pair and assert the sum, closing that gap.
+
+    function test_totalReservedSumsAcrossDifferentApps() public {
+        FakeApp app2 = new FakeApp(guard);
+        bytes memory strategy2 = abi.encode(uint256(43), maker);
+        bytes32 h2 = keccak256(strategy2);
+
+        vm.prank(maker);
+        AQUA.ship(address(app2), strategy2, _tokens(address(WETH), address(USDC)), _amounts(3 ether, 0));
+
+        app.reserve(maker, h, address(WETH), 6 ether);
+        app2.reserve(maker, h2, address(WETH), 3 ether);
+
+        assertEq(guard.totalReserved(maker, address(WETH)), 9 ether);
+        assertEq(guard.reservationOf(maker, address(WETH), address(app), h), 6 ether);
+        assertEq(guard.reservationOf(maker, address(WETH), address(app2), h2), 3 ether);
+    }
+
+    function test_totalReservedSumsAcrossDifferentStrategyHashesSameApp() public {
+        bytes memory strategy2 = abi.encode(uint256(44), maker);
+        bytes32 h2 = keccak256(strategy2);
+
+        vm.prank(maker);
+        AQUA.ship(address(app), strategy2, _tokens(address(WETH), address(USDC)), _amounts(3 ether, 0));
+
+        app.reserve(maker, h, address(WETH), 6 ether);
+        app.reserve(maker, h2, address(WETH), 3 ether);
+
+        assertEq(guard.totalReserved(maker, address(WETH)), 9 ether);
+        assertEq(guard.reservationOf(maker, address(WETH), address(app), h), 6 ether);
+        assertEq(guard.reservationOf(maker, address(WETH), address(app), h2), 3 ether);
+    }
+
+    function test_releaseOneOfTwoLeavesOtherIntact() public {
+        FakeApp app2 = new FakeApp(guard);
+        bytes memory strategy2 = abi.encode(uint256(45), maker);
+        bytes32 h2 = keccak256(strategy2);
+
+        vm.prank(maker);
+        AQUA.ship(address(app2), strategy2, _tokens(address(WETH), address(USDC)), _amounts(3 ether, 0));
+
+        app.reserve(maker, h, address(WETH), 6 ether);
+        app2.reserve(maker, h2, address(WETH), 3 ether);
+
+        app.release(maker, h, address(WETH));
+
+        assertEq(guard.totalReserved(maker, address(WETH)), 3 ether);
+        assertEq(guard.reservationOf(maker, address(WETH), address(app), h), 0);
+        assertEq(guard.reservationOf(maker, address(WETH), address(app2), h2), 3 ether);
+    }
+
+    function test_decreaseOneOfTwoLeavesOtherIntact() public {
+        FakeApp app2 = new FakeApp(guard);
+        bytes memory strategy2 = abi.encode(uint256(46), maker);
+        bytes32 h2 = keccak256(strategy2);
+
+        vm.prank(maker);
+        AQUA.ship(address(app2), strategy2, _tokens(address(WETH), address(USDC)), _amounts(3 ether, 0));
+
+        app.reserve(maker, h, address(WETH), 6 ether);
+        app2.reserve(maker, h2, address(WETH), 3 ether);
+
+        app.decrease(maker, h, address(WETH), 2 ether);
+
+        assertEq(guard.totalReserved(maker, address(WETH)), 7 ether);
+        assertEq(guard.reservationOf(maker, address(WETH), address(app), h), 4 ether);
+        assertEq(guard.reservationOf(maker, address(WETH), address(app2), h2), 3 ether);
     }
 }
