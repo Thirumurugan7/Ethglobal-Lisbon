@@ -66,6 +66,40 @@ contract GuardedXYCTest is ForkBase {
         assertGe(xyc.quoteExactIn(strat, false, backIn), out, "paying the exactOut quote must buy back at least `out`");
     }
 
+    // test_quoteRoundsInMakersFavor (above) exercises the rounding direction
+    // at a swap size (4000e6 against a 40000e6/10 WETH pool) where the
+    // ~1.2e6-wei fee-quadratic slack between quoteExactOut and the exactIn
+    // round trip completely swamps the 1-wei ceilDiv-vs-floor signal: a
+    // reviewer confirmed that mutating `_quoteExactOut`'s `.ceilDiv(...)` to
+    // plain floor division leaves both of its assertions passing. This test
+    // isolates `_quoteExactOut`'s rounding at a scale where the internal
+    // division `balanceIn * amountOutWithFee / (balanceOut - amountOutWithFee)`
+    // has a non-zero remainder, so ceil and floor differ by exactly 1 wei and
+    // the difference is not swamped by anything else -- it asserts the exact
+    // expected ceil-rounded amountIn.
+    //
+    // Hand computation for amountOut = 1e15 wei WETH (0.001 WETH), against
+    // the pool shipped in setUp (balanceIn = 40_000e6 USDC, balanceOut = 10e18
+    // WETH, feeBps = 30):
+    //   amountOutWithFee = amountOut * 10_000 / (10_000 - 30)
+    //                    = 1e15 * 10_000 / 9_970
+    //                    = 1_003_009_027_081_243   (floor of 10_030_090_270_812,430.29...)
+    //   numerator   = balanceIn * amountOutWithFee
+    //               = 40_000e6 * 1_003_009_027_081_243
+    //               = 40_120_361_083_249_720_000_000_000
+    //   denominator = balanceOut - amountOutWithFee
+    //               = 10e18 - 1_003_009_027_081_243
+    //               = 9_998_996_990_972_918_757
+    //   numerator / denominator has a non-zero remainder (5_594_784_323_808_500_434), so:
+    //     floor(numerator / denominator) = 4_012_438
+    //     ceil(numerator / denominator)  = 4_012_439   <- what a maker-safe quote must return
+    // (verified independently in Python against the exact integers; see task report)
+    function test_quoteExactOutRoundsUpAtRemainderScale() public view {
+        uint256 amountOut = 1e15; // 0.001 WETH, chosen because the division has a non-zero remainder
+        uint256 amountIn = xyc.quoteExactOut(strat, false, amountOut);
+        assertEq(amountIn, 4_012_439, "quoteExactOut must round the required input UP (ceilDiv), not down");
+    }
+
     function test_swapUnconstrainedWhenNothingReserved() public {
         assertEq(guard.totalReserved(maker, address(WETH)), 0);
         taker.swapOut(xyc, strat, false, 9 ether, type(uint256).max);
