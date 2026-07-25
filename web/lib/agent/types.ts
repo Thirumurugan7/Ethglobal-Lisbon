@@ -93,6 +93,8 @@ export interface Episode {
   accepted: boolean;
   /** 0G Storage root hash of this episode record. */
   rootHash?: string;
+  /** How this policy was chosen: refining the incumbent, probing, or escaping a plateau. */
+  mode?: "EXPLOIT" | "EXPLORE" | "ESCAPE";
   /** 0G Compute trace for the decisions made this episode. */
   compute?: { provider: string; model: string; totalCost: string | null; calls: number };
 }

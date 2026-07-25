@@ -2,6 +2,7 @@
 // Given the best policy so far and what happened in past episodes, it proposes
 // a mutated policy — the analogue of autoresearch's agent editing train.py.
 
+import { type Mode, chooseStrategy } from "./explore";
 import { PROTOCOL_BRIEF } from "./protocol";
 import type { Episode, Policy } from "./types";
 
@@ -18,6 +19,7 @@ export interface ComputeTrace {
 
 export interface Proposal {
   policy: Policy;
+  mode: Mode;
   trace: ComputeTrace;
   /** The raw model text, archived to 0G Storage so a decision is always auditable. */
   raw: string;
@@ -97,6 +99,20 @@ export async function proposePolicy(
   const apiKey = process.env.ZG_ROUTER_API_KEY;
   if (!apiKey) throw new Error("ZG_ROUTER_API_KEY is not set — the agent cannot think without 0G Compute.");
 
+  const strategy = chooseStrategy(best, episodes);
+
+  // A hard plateau means the model has already told us its answer three times.
+  // Asking a fourth time spends a 0G Compute call to receive the same policy,
+  // so escape locally instead and save the quota for a decision that matters.
+  if (strategy.forced) {
+    return {
+      policy: strategy.forced,
+      mode: strategy.mode,
+      trace: { provider: "local-perturbation", model: "none", totalCost: null, chatId: null, requestId: "escape" },
+      raw: JSON.stringify(strategy.forced),
+    };
+  }
+
   const user = [
     `Best policy so far (score ${Number.isFinite(bestScore) ? bestScore : "none yet"}):`,
     JSON.stringify(best, null, 2),
@@ -104,7 +120,7 @@ export async function proposePolicy(
     "Episode history (most recent last):",
     history(episodes),
     "",
-    "Propose the next policy to try.",
+    strategy.directive,
   ].join("\n");
 
   const res = await fetch(`${ROUTER}/chat/completions`, {
@@ -116,9 +132,8 @@ export async function proposePolicy(
         { role: "system", content: SYSTEM },
         { role: "user", content: user },
       ],
-      // Slight temperature: a deterministic agent would propose the same policy
-      // forever once it plateaus and stop exploring.
-      temperature: 0.4,
+      // Set by the exploration strategy: low when refining, high when probing.
+      temperature: strategy.temperature,
       max_tokens: 600,
     }),
   });
@@ -172,5 +187,5 @@ export async function proposePolicy(
     policy.ammFraction = Number((policy.ammFraction * k).toFixed(4));
   }
 
-  return { policy, trace, raw };
+  return { policy, mode: strategy.mode, trace, raw };
 }

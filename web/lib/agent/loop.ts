@@ -184,6 +184,7 @@ export async function runEpisode(): Promise<EpisodeReport> {
       salt: call.salt,
       sold: sellResult.ok,
     },
+    mode: proposal.mode,
     actions: exec.results as ActionResult[],
     outcome,
     score,
