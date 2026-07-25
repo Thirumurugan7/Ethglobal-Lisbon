@@ -7,7 +7,10 @@ evm_version = "cancun"
 optimizer = true
 optimizer_runs = 1000
 via_ir = false
-fs_permissions = [{ access = "read", path = "./" }]
+fs_permissions = [
+    { access = "read", path = "./" },
+    { access = "read-write", path = "./web/config" },
+]
 
 remappings = [
     "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
