@@ -15,11 +15,15 @@ import { TxStatus } from "./TxStatus";
 // on the premium/strike transfer. On the fork this is replaced by ForkControls.
 const COLLATERAL_MINT = "100"; // e.g. 100 sWETH
 const STRIKE_MINT = "500000"; // e.g. 500,000 sUSDC
+const TAKER_COLLATERAL = "100"; // sWETH to the demo taker (for swapIn)
+const TAKER_STRIKE = "1000000"; // sUSDC to the demo taker (to pay swapOut input)
 
 export function MintControls({ net }: { net: NetworkConfig }) {
   const { address } = useAccount();
   const mintCollateral = useWriteContract();
   const mintStrike = useWriteContract();
+  const fundTakerC = useWriteContract();
+  const fundTakerS = useWriteContract();
 
   if (net.isFork) return null;
 
@@ -45,6 +49,23 @@ export function MintControls({ net }: { net: NetworkConfig }) {
     });
   }
 
+  function doFundTaker() {
+    fundTakerC.writeContract({
+      address: net.collateral.address,
+      abi: erc20Abi,
+      functionName: "mint",
+      args: [net.addresses.uiTaker, parseUnits(TAKER_COLLATERAL, net.collateral.decimals)],
+      chainId: net.chainId,
+    });
+    fundTakerS.writeContract({
+      address: net.strike.address,
+      abi: erc20Abi,
+      functionName: "mint",
+      args: [net.addresses.uiTaker, parseUnits(TAKER_STRIKE, net.strike.decimals)],
+      chainId: net.chainId,
+    });
+  }
+
   return (
     <div style={styles.card}>
       <div style={styles.banner}>
@@ -63,6 +84,24 @@ export function MintControls({ net }: { net: NetworkConfig }) {
       <TxStatus hash={mintCollateral.data} net={net} />
       {mintStrike.error && <div style={styles.error}>{mintStrike.error.message}</div>}
       <TxStatus hash={mintStrike.data} net={net} />
+
+      <div style={styles.banner}>
+        For the AMM panel (3): fund the demo taker so it can pay for swaps. Two txs — {net.collateral.symbol} +{" "}
+        {net.strike.symbol} to the UITaker.
+      </div>
+      <div style={styles.row}>
+        <button
+          style={styles.button}
+          disabled={!address || fundTakerC.isPending || fundTakerS.isPending}
+          onClick={doFundTaker}
+        >
+          {fundTakerC.isPending || fundTakerS.isPending ? "funding…" : "Fund demo taker"}
+        </button>
+      </div>
+      {fundTakerC.error && <div style={styles.error}>{fundTakerC.error.message}</div>}
+      <TxStatus hash={fundTakerC.data} net={net} />
+      {fundTakerS.error && <div style={styles.error}>{fundTakerS.error.message}</div>}
+      <TxStatus hash={fundTakerS.data} net={net} />
     </div>
   );
 }

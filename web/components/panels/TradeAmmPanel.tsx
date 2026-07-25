@@ -21,7 +21,7 @@ export function TradeAmmPanel({ net }: { net: NetworkConfig }) {
   const { ready, disabledReason } = useNetworkGate(net);
 
   const [amountOut, setAmountOut] = useState("0.1");
-  const [amountInMax, setAmountInMax] = useState("1000");
+  const [amountInMax, setAmountInMax] = useState("5000");
 
   const swap = useWriteContract();
 
@@ -56,8 +56,9 @@ export function TradeAmmPanel({ net }: { net: NetworkConfig }) {
     <div style={styles.card}>
       <h3 style={styles.h3}>3. Trade the AMM (guard demo)</h3>
       <p style={styles.hint}>
-        Pulls {net.collateral.symbol} out of the GuardedXYC pool via the demo taker. Try a large amount out to see
-        the SolvencyGuard block an over-pull beyond headroom.
+        Prereqs: ship the <strong>AMM leg</strong> (panel 1) and <strong>Fund demo taker</strong> (step 0). Pulls{" "}
+        {net.collateral.symbol} out of the GuardedXYC pool via the demo taker; the taker pays {net.strike.symbol} in
+        (keep max-in above the pool price). Pull more than your headroom to see the SolvencyGuard block it.
       </p>
 
       <div style={styles.row}>
