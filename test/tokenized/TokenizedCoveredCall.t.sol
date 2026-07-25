@@ -108,4 +108,31 @@ contract TokenizedCoveredCallTest is Test {
         vm.expectRevert(TokenizedCoveredCallApp.Expired.selector);
         app.exercise(s, 1 ether);
     }
+
+    function test_exerciseMoreThanHeldReverts() public {
+        vm.prank(buyer);
+        app.buy(s);
+
+        // (a) secondary holds 0 option tokens; exercising 1 ether (within the
+        // 6 ether total supply) reverts on burn with an OZ insufficient-balance error.
+        vm.prank(secondary);
+        vm.expectRevert();
+        app.exercise(s, 1 ether);
+
+        // (b) exercising more than the 6 ether total supply reverts with the
+        // descriptive ExceedsOutstanding error instead of a bare underflow panic.
+        vm.prank(buyer);
+        vm.expectRevert(
+            abi.encodeWithSelector(TokenizedCoveredCallApp.ExceedsOutstanding.selector, 7 ether, 6 ether)
+        );
+        app.exercise(s, 7 ether);
+    }
+
+    function test_quoteExercise() public view {
+        assertEq(app.quoteExercise(s, 6 ether), 26_400e6, "6 * 4400 strike");
+    }
+
+    function test_hashStrategy() public view {
+        assertEq(app.hashStrategy(s), keccak256(abi.encode(s)));
+    }
 }
