@@ -59,7 +59,15 @@ export function ShipPanel({ net }: { net: NetworkConfig }) {
         address: net.addresses.aqua,
         abi: iAquaAbi,
         functionName: "ship",
-        args: [net.addresses.coveredCall, encodeCallStrategy(strategy), [net.collateral.address], [strategy.notional]],
+        // Ship BOTH tokens (strike amount 0) so the strike asset is a registered
+        // token in the strategy — otherwise exercise() reverts when it routes the
+        // strike payment through Aqua (PushToNonActiveStrategyPrevented).
+        args: [
+          net.addresses.coveredCall,
+          encodeCallStrategy(strategy),
+          [net.collateral.address, net.strike.address],
+          [strategy.notional, BigInt(0)],
+        ],
         chainId: net.chainId,
       });
     } else {

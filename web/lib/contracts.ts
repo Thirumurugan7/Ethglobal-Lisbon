@@ -100,7 +100,10 @@ const strategyAbiParams = [
   { type: "bytes32" },
 ] as const;
 
-export const DEMO_STRATEGY_SALT: Hex = keccak256(stringToHex("aqua-studio-demo-v1"));
+// v2: v1 was shipped with only the collateral token registered, which makes
+// exercise() revert (PushToNonActiveStrategyPrevented). The fixed Ship/Tokenize
+// panels register both tokens; a fresh salt gives them a clean strategy to ship.
+export const DEMO_STRATEGY_SALT: Hex = keccak256(stringToHex("aqua-studio-demo-v2"));
 // 2030-01-01T00:00:00Z — fixed so the hash is stable across sessions.
 export const DEMO_STRATEGY_EXPIRY = 1_893_456_000;
 

@@ -83,7 +83,14 @@ export function TokenizePanel({ net }: { net: NetworkConfig }) {
       address: net.addresses.aqua,
       abi: iAquaAbi,
       functionName: "ship",
-      args: [net.addresses.tokenizedCall, encodeCallStrategy(strategy), [net.collateral.address], [strategy.notional]],
+      // Ship BOTH tokens (strike amount 0) so the strike asset is registered —
+      // exercise() pushes the strike through Aqua and reverts otherwise.
+      args: [
+        net.addresses.tokenizedCall,
+        encodeCallStrategy(strategy),
+        [net.collateral.address, net.strike.address],
+        [strategy.notional, BigInt(0)],
+      ],
       chainId: net.chainId,
     });
   }
