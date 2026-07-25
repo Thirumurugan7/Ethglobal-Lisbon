@@ -36,11 +36,16 @@ export function TradeAmmPanel({ net }: { net: NetworkConfig }) {
     } catch {
       return;
     }
+    // Pull collateral OUT, pay strike IN. token0/token1 are sorted by address,
+    // so which side collateral lands on differs per network (fork vs Sepolia).
+    // swapExactOut with zeroForOne=false takes token1 in / gives token0 out;
+    // pick the direction that outputs collateral regardless of the sort.
+    const zeroForOne = strategy.token1.toLowerCase() === net.collateral.address.toLowerCase();
     swap.writeContract({
       address: net.addresses.uiTaker,
       abi: takerHarnessAbi,
       functionName: "swapOut",
-      args: [net.addresses.guardedXyc, strategy, false, out, inMax],
+      args: [net.addresses.guardedXyc, strategy, zeroForOne, out, inMax],
       chainId: net.chainId,
     });
   }

@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { formatUnits, parseUnits } from "viem";
+import { formatUnits, maxUint256, parseUnits } from "viem";
 import { useAccount, useReadContract, useWriteContract } from "wagmi";
 import type { NetworkConfig } from "@/config/networks";
-import { tokenizedCoveredCallAppAbi } from "@/lib/abis";
+import { erc20Abi, tokenizedCoveredCallAppAbi } from "@/lib/abis";
 import {
   demoStrategy,
   demoStrategyHash,
@@ -64,7 +64,18 @@ export function BuyOptionPanel({ net }: { net: NetworkConfig }) {
   const decimals = optionDecimals.data ?? net.collateral.decimals;
 
   const [amount, setAmount] = useState("");
+  const approve = useWriteContract();
   const exercise = useWriteContract();
+
+  function doApprove() {
+    approve.writeContract({
+      address: net.strike.address,
+      abi: erc20Abi,
+      functionName: "approve",
+      args: [net.addresses.tokenizedCall, maxUint256],
+      chainId: net.chainId,
+    });
+  }
 
   function doExercise() {
     if (!strategy) return;
@@ -101,8 +112,18 @@ export function BuyOptionPanel({ net }: { net: NetworkConfig }) {
               Amount to exercise
               <input style={styles.input} value={amount} onChange={(e) => setAmount(e.target.value)} />
             </label>
+            <ActionButton
+              ready={ready}
+              disabledReason={disabledReason}
+              label={`Approve ${net.strike.symbol}`}
+              onClick={doApprove}
+              variant="secondary"
+              busy={approve.isPending}
+            />
             <ActionButton ready={ready} disabledReason={disabledReason} label="Exercise" onClick={doExercise} busy={exercise.isPending} />
           </div>
+          {approve.error && <div style={styles.errorBox}>{formatError(approve.error)}</div>}
+          <TxStatus hash={approve.data} net={net} />
           {exercise.error && <div style={styles.errorBox}>{formatError(exercise.error)}</div>}
           <TxStatus hash={exercise.data} net={net} />
         </>

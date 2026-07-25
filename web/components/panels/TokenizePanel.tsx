@@ -33,6 +33,7 @@ export function TokenizePanel({ net }: { net: NetworkConfig }) {
   const hash = address ? demoStrategyHash(net, address) : ZERO_HASH;
 
   const approve = useWriteContract();
+  const approveStrike = useWriteContract();
   const ship = useWriteContract();
   const buy = useWriteContract();
 
@@ -62,6 +63,16 @@ export function TokenizePanel({ net }: { net: NetworkConfig }) {
       abi: erc20Abi,
       functionName: "approve",
       args: [net.addresses.aqua, maxUint256],
+      chainId: net.chainId,
+    });
+  }
+
+  function doApproveStrike() {
+    approveStrike.writeContract({
+      address: net.strike.address,
+      abi: erc20Abi,
+      functionName: "approve",
+      args: [net.addresses.tokenizedCall, maxUint256],
       chainId: net.chainId,
     });
   }
@@ -110,11 +121,21 @@ export function TokenizePanel({ net }: { net: NetworkConfig }) {
           variant="secondary"
           busy={ship.isPending}
         />
+        <ActionButton
+          ready={ready}
+          disabledReason={disabledReason}
+          label={`Approve ${net.strike.symbol}`}
+          onClick={doApproveStrike}
+          variant="secondary"
+          busy={approveStrike.isPending}
+        />
         <ActionButton ready={ready} disabledReason={disabledReason} label="Buy (mint option token)" onClick={doBuy} busy={buy.isPending} />
       </div>
 
       {approve.error && <div style={styles.errorBox}>{formatError(approve.error)}</div>}
       <TxStatus hash={approve.data} net={net} />
+      {approveStrike.error && <div style={styles.errorBox}>{formatError(approveStrike.error)}</div>}
+      <TxStatus hash={approveStrike.data} net={net} />
       {ship.error && <div style={styles.errorBox}>{formatError(ship.error)}</div>}
       <TxStatus hash={ship.data} net={net} />
       {buy.error && <div style={styles.errorBox}>{formatError(buy.error)}</div>}
