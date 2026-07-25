@@ -2,22 +2,34 @@
 
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { PositionDashboard } from "@/components/PositionDashboard";
+import { ForkControls } from "@/components/ForkControls";
+import { NetworkSwitcher } from "@/components/NetworkSwitcher";
 import { BuyOptionPanel } from "@/components/panels/BuyOptionPanel";
 import { ExercisePanel } from "@/components/panels/ExercisePanel";
 import { SellCallPanel } from "@/components/panels/SellCallPanel";
 import { ShipPanel } from "@/components/panels/ShipPanel";
 import { TokenizePanel } from "@/components/panels/TokenizePanel";
 import { TradeAmmPanel } from "@/components/panels/TradeAmmPanel";
-import { NETWORKS } from "@/config/networks";
-
-const net = NETWORKS.sepolia;
+import { useNetwork } from "@/app/network-context";
 
 export default function Home() {
+  const { net } = useNetwork();
+
   return (
     <main style={{ padding: "3rem", fontFamily: "system-ui, sans-serif" }}>
       <h1>Aqua Shared-Collateral Studio</h1>
       <p>Connect a wallet to get started.</p>
-      <div style={{ marginBottom: "2rem" }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: "1rem",
+          marginBottom: "2rem",
+        }}
+      >
+        <NetworkSwitcher />
         <ConnectButton />
       </div>
       <PositionDashboard network={net} />
@@ -38,6 +50,8 @@ export default function Home() {
         <TokenizePanel net={net} />
         <BuyOptionPanel net={net} />
       </div>
+
+      <ForkControls net={net} />
     </main>
   );
 }

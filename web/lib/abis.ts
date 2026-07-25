@@ -44,6 +44,34 @@ export const erc20Abi = [
     inputs: [],
     outputs: [{ name: "", type: "uint256" }],
   },
+  {
+    type: "function",
+    name: "transfer",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "to", type: "address" },
+      { name: "value", type: "uint256" },
+    ],
+    outputs: [{ name: "", type: "bool" }],
+  },
+] as const;
+
+// Real Aave v3 Pool, used only on the mainnet fork (see
+// config/networks.ts FORK_AAVE_POOL) so the fork faucet can mint real
+// aEthWETH to a user by supplying WETH on their behalf.
+export const aavePoolAbi = [
+  {
+    type: "function",
+    name: "supply",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "asset", type: "address" },
+      { name: "amount", type: "uint256" },
+      { name: "onBehalfOf", type: "address" },
+      { name: "referralCode", type: "uint16" },
+    ],
+    outputs: [],
+  },
 ] as const;
 
 export const iAquaAbi = [
@@ -205,21 +233,6 @@ export const tokenizedCoveredCallAppAbi = [
     stateMutability: "view",
     inputs: [{ name: "", type: "bytes32" }],
     outputs: [{ name: "", type: "address" }],
-  },
-] as const;
-
-export const aavePoolAbi = [
-  {
-    type: "function",
-    name: "supply",
-    stateMutability: "nonpayable",
-    inputs: [
-      { name: "asset", type: "address" },
-      { name: "amount", type: "uint256" },
-      { name: "onBehalfOf", type: "address" },
-      { name: "referralCode", type: "uint16" },
-    ],
-    outputs: [],
   },
 ] as const;
 

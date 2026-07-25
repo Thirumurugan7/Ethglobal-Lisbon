@@ -1,16 +1,8 @@
 import { getDefaultConfig } from "@rainbow-me/rainbowkit";
-import { defineChain } from "viem";
 import { sepolia } from "wagmi/chains";
-import { NETWORKS } from "@/config/networks";
+import { anvilFork } from "./fork-chain";
 
-export const anvilFork = defineChain({
-  id: 31337,
-  name: "Mainnet Fork",
-  nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
-  rpcUrls: {
-    default: { http: [NETWORKS.fork.rpcUrl] },
-  },
-});
+export { anvilFork };
 
 export const config = getDefaultConfig({
   appName: "Aqua Shared-Collateral Studio",

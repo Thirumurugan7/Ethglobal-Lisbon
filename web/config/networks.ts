@@ -67,3 +67,7 @@ export const NETWORKS: Record<"sepolia" | "fork", NetworkConfig> = {
 /// via `supply()`. Not part of NetworkConfig.addresses because it is not an
 /// Aqua-side contract and only exists on the fork.
 export const FORK_AAVE_POOL: `0x${string}` = "0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2";
+
+/// Real mainnet WETH, the underlying asset behind fork.collateral (aEthWETH).
+/// Used by the fork faucet to mint aEthWETH via Aave's `supply()`.
+export const FORK_WETH: `0x${string}` = "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2";
