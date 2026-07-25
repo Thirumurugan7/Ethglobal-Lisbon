@@ -196,6 +196,53 @@ collateral work for free.
 source .env && forge test --match-contract YieldDemo -vv
 ```
 
+## Tradeable options on SwapVM
+
+The covered call above binds the option to whoever bought it — `buyer` in
+`CoveredCallApp` is the only address that can `exercise()`. `TokenizedCoveredCallApp`
+(`src/TokenizedCoveredCallApp.sol`, `src/OptionToken.sol`) is an **additive**
+variant that mints the position as a fungible `OptionToken` (one ERC20 per
+series) instead: `buy()` deploys the series token and mints `notional` of it
+to the buyer, and `exercise()` is permissionless — any holder who burns
+`amount` tokens gets `amount` collateral at the strike, whether or not they
+ever dealt with the writer. The invariant carried through every mint, burn,
+and transfer: `SolvencyGuard.totalReserved` for that series always equals the
+`OptionToken`'s outstanding `totalSupply`.
+
+Because the position is a plain ERC20, it resells on a real AMM. This repo
+proves that concretely on **SwapVM**: `swapvm/src/GuardedAquaSwapVMRouter.sol`
+routes SwapVM orders through the same `SolvencyGuard`, and
+`swapvm/test/OptionSecondaryMarket.t.sol` runs the whole resale on a mainnet
+fork against the real, deployed Aqua and SwapVM — a buyer ships
+`optionToken`/USDC liquidity to a plain `[XYCSwap, Salt]` AMM order, a second,
+unrelated party genuinely swaps USDC in for `optionToken` through that order,
+and then exercises the option they bought on the open market, never having
+transacted with the original writer.
+
+**The certified base `CoveredCallApp` is unchanged.** Nothing in `src/CoveredCallApp.sol`,
+`src/SolvencyGuard.sol`, or `src/GuardedXYCApp.sol` was touched — the tokenized
+path is new contracts (`TokenizedCoveredCallApp`, `OptionToken`) sitting
+alongside the existing ones, and the two are independent: shared collateral
+covered calls stay non-transferable and permissioned; tokenized covered calls
+opt into a fungible, tradeable position instead.
+
+`test/tokenized/TokenizedDemo.t.sol` narrates the resale end to end on a
+mainnet fork with a plain `optionToken.transfer` standing in for the SwapVM
+trade (kept self-contained and fast; the genuine AMM resale is the SwapVM test
+above): maker ships 6 WETH, buyer1 buys (6 `optionToken` minted, 300 USDC
+premium, 6 WETH reserved), buyer1 transfers the option to a secondary holder,
+that holder — who never bought from the writer — exercises (pays 26,400 USDC,
+receives 6 WETH), and the reservation drops back to 0 alongside `totalSupply`.
+Every number printed is read live off-chain state, nothing hardcoded.
+
+No overstatement intended here: this is a fork-tested prototype, not an
+audited system, same as the rest of this repo.
+
+```bash
+source .env && forge test --match-path 'test/tokenized/*' -vv
+cd swapvm && source .env && forge test --match-contract OptionSecondaryMarket -vv
+```
+
 ## Notes on Aqua
 
 Four behaviors found by reading the source, each pinned by a test: three by
