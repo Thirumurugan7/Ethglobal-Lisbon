@@ -123,20 +123,41 @@ export async function proposePolicy(
     strategy.directive,
   ].join("\n");
 
-  const res = await fetch(`${ROUTER}/chat/completions`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: MODEL,
-      messages: [
-        { role: "system", content: SYSTEM },
-        { role: "user", content: user },
-      ],
-      // Set by the exploration strategy: low when refining, high when probing.
-      temperature: strategy.temperature,
-      max_tokens: 600,
-    }),
+  const body_ = JSON.stringify({
+    model: MODEL,
+    messages: [
+      { role: "system", content: SYSTEM },
+      { role: "user", content: user },
+    ],
+    // Set by the exploration strategy: low when refining, high when probing.
+    temperature: strategy.temperature,
+    // The provider rejects max_tokens below 10 with InvalidParameter.
+    max_tokens: 600,
   });
+
+  // A transient socket error ("fetch failed") must not abort an episode and
+  // park the agent in `error` — it is a network blip, not a decision. Retry
+  // twice with backoff; a non-2xx response is NOT retried here, since a 429 or
+  // a 400 will not fix itself.
+  let res: Response | undefined;
+  let networkErr: Error | undefined;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      res = await fetch(`${ROUTER}/chat/completions`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: body_,
+        signal: AbortSignal.timeout(60_000),
+      });
+      break;
+    } catch (err) {
+      networkErr = err as Error;
+      if (attempt < 2) await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+    }
+  }
+  if (!res) {
+    throw new Error(`0G Compute unreachable after 3 attempts: ${networkErr?.message ?? "unknown"}`);
+  }
 
   if (res.status === 429) {
     const reset = res.headers.get("X-Ratelimit-Reset-Day") ?? "unknown";
