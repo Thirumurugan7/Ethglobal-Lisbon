@@ -103,9 +103,18 @@ One position-centric page, live from chain:
 
 - **Sepolia:** the current Sepolia deployments live *inside* orchestrator drivers;
   the UI needs the apps callable directly. Deploy **standalone**
-  `SolvencyGuard`, `CoveredCallApp`, `GuardedXYCApp`, `TokenizedCoveredCallApp`,
-  plus **mock WETH/USDC with a public `mint`**. The router `0x3aDdeB…` is already
-  standalone. Record all addresses in `config/networks.ts` (Sepolia).
+  `SolvencyGuard`, `CoveredCallApp`, `GuardedXYCApp`, `TokenizedCoveredCallApp`.
+  The router `0x3aDdeB…` is already standalone. Record all addresses in
+  `config/networks.ts` (Sepolia).
+- **Mock tokens are deployed ONCE and reused — never per-run.** Deploy mock WETH
+  and mock USDC a single time on Sepolia, each with a **public `mint()`**, and pin
+  those two addresses in `config/networks.ts` as the project's canonical test
+  tokens. Every standalone app and the UI reference those same addresses; the
+  "Faucet" button on Sepolia is just a `mint()` call, so tokens are self-served
+  and the mocks are **never redeployed**. (Earlier one-shot drivers deployed their
+  own mocks; the UI supersedes that with one canonical set.)
+- **Fork:** NO mocks — the fork has real WETH/USDC/Aave at their real addresses;
+  collateral there is real aEthWETH.
 - **Fork:** `scripts/DeployStudio.s.sol` deploys the same apps against the running
   Anvil fork (using **real** WETH/USDC/Aave addresses; collateral = real
   aEthWETH), writing addresses to a fork config the app reads (JSON emitted by the
