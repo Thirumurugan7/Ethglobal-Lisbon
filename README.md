@@ -123,6 +123,47 @@ source .env && forge script script/Demo.s.sol --fork-url $ETH_RPC_URL -vv
 
 Tests run against the **real deployed Aqua**, not a mock.
 
+## On-chain demo (Sepolia)
+
+The full lifecycle was also deployed and run live on **Sepolia**, against the
+real Aqua contract deployed there (`0x1111113CCf1426A8E30e2bfF5E005d929bF6a90a`,
+same address as mainnet). WETH/USDC are mock ERC20s because the real tokens are
+not deployed on Sepolia; the logic is token-agnostic (no token address is
+hardcoded anywhere in `src/`), and behaviour against the *real* tokens is covered
+by the mainnet-fork suite above.
+
+Every economic value matched the fork run to the wei — including the AMM cost
+`26,800.670017 USDC` for 4 WETH, which is pure arithmetic off the maker's own
+shipped curve, not a market feed.
+
+Orchestrator contract: [`0x3971231d10bBe6f06EE90f4395625Fd2E165bf9A`](https://sepolia.etherscan.io/address/0x3971231d10bBe6f06EE90f4395625Fd2E165bf9A)
+
+| Step | Result | Transaction |
+|---|---|---|
+| Deploy stack + ship both legs | success | [`0x34f80e9a…`](https://sepolia.etherscan.io/tx/0x34f80e9ad85b367c23c59db57e8dac8f294775a6394d77e5aa47faff7aa1af7c) |
+| Sell the call (300 USDC premium, 6 WETH reserved) | success | [`0x8bb88f70…`](https://sepolia.etherscan.io/tx/0x8bb88f7091b81e3c3387d6343b505273d58e16ab84e4fc064b2d837aa749326c) |
+| AMM trades to the boundary (pulls 4 WETH) | success | [`0xf860f431…`](https://sepolia.etherscan.io/tx/0xf860f4317291bb9e626780541d683f020007d3493da8bb8bad6bcab41a091e74) |
+| **Over-pull blocked by the guard** | **failed — by design** | [`0x28dd5201…`](https://sepolia.etherscan.io/tx/0x28dd520151016755720ba73360df1ff0bd7297758c22e062bd55f4e63e2bde4c) |
+| Exercise (6 WETH delivered to buyer) | success | [`0x70925e63…`](https://sepolia.etherscan.io/tx/0x70925e63589e167d16a7f2c587cc92cc77672407f0c1304a5e2b97cdd986d3d4) |
+
+The **failed** transaction is the guarantee working: the AMM tried to pull one
+WETH more than the sold option could spare, and the `SolvencyGuard` reverted it
+(`InsufficientHeadroom`) on a live public chain. Final on-chain state: maker
+delivered all 6 WETH, buyer holds 6 WETH, reservation released.
+
+To reproduce (needs a funded Sepolia key and its own RPC):
+
+```bash
+forge create script/sepolia/SepoliaDemo.sol:SepoliaDemo \
+  --rpc-url <sepolia> --private-key <key> --broadcast \
+  --constructor-args 0x1111113CCf1426A8E30e2bfF5E005d929bF6a90a
+# then, against the deployed address:
+cast send <demo> "sellCall()"           --rpc-url <sepolia> --private-key <key>
+cast send <demo> "ammTradeToBoundary()" --rpc-url <sepolia> --private-key <key>
+cast send <demo> "tryOverPull()"        --rpc-url <sepolia> --private-key <key> --gas-limit 500000  # reverts
+cast send <demo> "exercise()"           --rpc-url <sepolia> --private-key <key>
+```
+
 ## Notes on Aqua
 
 Four behaviors found by reading the source, each pinned by a test: three by
