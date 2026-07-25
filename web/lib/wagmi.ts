@@ -5,7 +5,7 @@ import { anvilFork } from "./fork-chain";
 export { anvilFork };
 
 export const config = getDefaultConfig({
-  appName: "Aqua Shared-Collateral Studio",
+  appName: "Superpose",
   // NOTE: placeholder WalletConnect Cloud project id for this studio demo —
   // swap for a real one before any production deployment.
   projectId: "studio-demo",

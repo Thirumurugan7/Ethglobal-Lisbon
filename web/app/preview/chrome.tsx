@@ -32,7 +32,7 @@ export function AppHeader() {
   return (
     <header className={styles.header}>
       <div className={styles.brand}>
-        <Logo size={26} /> Aqua Studio
+        <Logo size={26} /> Superpose
       </div>
       <div className={styles.headerRight}>
         <span className={styles.netPill}>

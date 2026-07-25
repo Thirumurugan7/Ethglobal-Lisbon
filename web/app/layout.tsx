@@ -4,8 +4,8 @@ import "@rainbow-me/rainbowkit/styles.css";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
-  title: "Aqua Shared-Collateral Studio",
-  description: "Shared-collateral options + AMM strategies on Aqua",
+  title: "Superpose",
+  description: "One collateral, every position at once. Shared-collateral options and AMM on 1inch Aqua.",
 };
 
 export default function RootLayout({

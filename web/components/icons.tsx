@@ -12,18 +12,20 @@ function Grad({ id }: { id: string }) {
   );
 }
 
-/** Aqua droplet brand mark (filled gradient). */
+/** Superpose brand mark: two overlapping states (superposition) sharing one space. */
 export function Logo({ size = 26, style }: { size?: number; style?: CSSProperties }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={style} aria-hidden>
       <defs>
-        <Grad id="logoGrad" />
+        <Grad id="spGrad" />
+        <clipPath id="spLens">
+          <circle cx="9" cy="12" r="6" />
+        </clipPath>
       </defs>
-      <path
-        d="M12 2.5c3.6 4.8 6 8.1 6 11.1a6 6 0 0 1-12 0c0-3 2.4-6.3 6-11.1Z"
-        fill="url(#logoGrad)"
-      />
-      <path d="M9.2 14.4a2.9 2.9 0 0 0 2.4 3" stroke="rgba(255,255,255,0.8)" strokeWidth="1.3" strokeLinecap="round" fill="none" />
+      <circle cx="9" cy="12" r="6" stroke="url(#spGrad)" strokeWidth="1.7" fill="none" />
+      <circle cx="15" cy="12" r="6" stroke="url(#spGrad)" strokeWidth="1.7" fill="none" />
+      {/* the shared region: both states at once */}
+      <circle cx="15" cy="12" r="6" fill="url(#spGrad)" clipPath="url(#spLens)" opacity="0.92" />
     </svg>
   );
 }

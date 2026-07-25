@@ -43,7 +43,7 @@ export default function Landing() {
     <div className={styles.page}>
       <nav className={styles.nav}>
         <div className={styles.brand}>
-          <Logo size={26} /> Aqua Studio
+          <Logo size={26} /> Superpose
         </div>
         <div className={styles.navRight}>
           <a className={styles.navLink} href="#how">How it works</a>
@@ -69,7 +69,7 @@ export default function Landing() {
               <span className={styles.grad}>Every strategy at once.</span>
             </h1>
             <p className={styles.subtitle}>
-              Aqua Studio lets a single balance back a covered call, an automated market maker, and a tokenized option
+              Superpose lets a single balance back a covered call, an automated market maker, and a tokenized option
               at the same time. Your tokens never leave your wallet, and a solvency guard makes over-commitment
               impossible.
             </p>
@@ -296,7 +296,7 @@ export default function Landing() {
       </Reveal>
 
       <footer className={styles.footer}>
-        Aqua Studio. Shared-collateral options and AMM on 1inch Aqua and SwapVM. Built for ETHGlobal.
+        Superpose. Shared-collateral options and AMM on 1inch Aqua and SwapVM. Built for ETHGlobal.
       </footer>
     </div>
   );
