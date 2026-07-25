@@ -11,7 +11,18 @@ fs_permissions = [{ access = "read", path = "./" }]
 allow_paths = ["../src"]
 
 remappings = [
-    "swap-vm/=vendor/swap-vm-src/",
+    # Points at the "vendor/src" symlink (-> vendor/swap-vm-src), not the real
+    # directory directly. The vendored swap-vm-testutils files use relative
+    # imports like "../../src/..." that assume a sibling "src/" directory
+    # (the upstream swap-vm repo's layout). Our vendoring renamed that real
+    # directory to "swap-vm-src/", which breaks those relative imports AND -
+    # if this remapping pointed straight at "vendor/swap-vm-src/" - would
+    # make solc resolve the same file under two different source-unit name
+    # strings ("swap-vm/X.sol" vs "vendor/src/X.sol"), producing duplicate,
+    # mutually-inconvertible copies of every swap-vm type. Routing this
+    # remapping through the same "vendor/src/" symlink the relative imports
+    # land on keeps both resolution paths pointing at one canonical name.
+    "swap-vm/=vendor/src/",
     "swap-vm-testutils/=vendor/swap-vm-testutils/",
     "@1inch/solidity-utils/=node_modules/@1inch/solidity-utils/",
     "@1inch/aqua/=node_modules/@1inch/aqua/",
