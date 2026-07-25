@@ -51,7 +51,9 @@ contract YieldCollateralTest is YieldForkBase {
         vm.prank(buyer);
         call_.buy(cs);
         uint256 headroomBefore = guard.headroom(maker, address(AWETH));
-        assertGe(headroomBefore, 4 ether - 1, "roughly 10 - 6 reserved");
+        // ~4 aWETH (10 supplied − 6 reserved); tolerance absorbs the Aave index
+        // drift across unpinned "latest" fork blocks (aToken-drift style, 1e12).
+        assertApproxEqAbs(headroomBefore, 4 ether, 1e12, "roughly 10 - 6 reserved");
 
         // accrue real Aave yield
         vm.warp(block.timestamp + 90 days);
