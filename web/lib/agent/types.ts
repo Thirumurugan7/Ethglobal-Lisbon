@@ -1,0 +1,111 @@
+// Shared types for the autonomous agent. Kept free of any SDK import so both
+// the browser page and the server-only modules can use them.
+
+/** The agent's evolving artifact — the analogue of autoresearch's `train.py`.
+ *  0G Compute rewrites this between episodes; every version is archived to 0G
+ *  Storage, and the chain of root hashes is the agent's learning history. */
+export interface Policy {
+  /** Bumped on every accepted mutation. v1 is the hand-written seed. */
+  version: number;
+  /** Collateral to commit to the call leg, as a fraction of wallet balance (0..1). */
+  callFraction: number;
+  /** Strike as a multiple of the reference price (e.g. 1.1 = 10% out of the money). */
+  strikeMultiple: number;
+  /** Premium demanded, as a fraction of notional value (0..1). */
+  premiumRate: number;
+  /** Collateral to seed into the AMM leg, as a fraction of wallet balance (0..1). */
+  ammFraction: number;
+  /** How aggressively to pull collateral out via the AMM, as a fraction of headroom (0..1).
+   *  Above 1.0 the pull exceeds headroom and the guard reverts — the agent must learn this. */
+  pullAggression: number;
+  /** The agent's own written explanation of why this policy should score well. */
+  rationale: string;
+}
+
+export type ActionKind =
+  | "MINT_TOKENS"
+  | "APPROVE"
+  | "SHIP_CALL"
+  | "SHIP_AMM"
+  | "SELL_CALL"
+  | "AMM_PULL"
+  | "AMM_BUY_BACK";
+
+export interface ActionResult {
+  kind: ActionKind;
+  ok: boolean;
+  txHash?: `0x${string}`;
+  gasUsed?: string;
+  /** Decoded custom-error name when the tx reverted, e.g. "InsufficientHeadroom". */
+  revert?: string;
+  note?: string;
+}
+
+/** Everything observable from Sepolia after an episode, used to compute the score. */
+export interface ChainOutcome {
+  blockNumber: string;
+  walletCollateral: string;
+  walletStrike: string;
+  reserved: string;
+  headroom: string;
+  shippedCall: string;
+  /** Strike-asset units received as option premium during this episode. */
+  premiumCaptured: string;
+  /** Strike-asset units gained from AMM trading during this episode. */
+  ammPnl: string;
+}
+
+export interface Score {
+  /** The single number the agent optimizes. Higher is better. */
+  total: number;
+  premium: number;
+  ammFees: number;
+  capitalEfficiency: number;
+  revertPenalty: number;
+  /** Human-readable breakdown for the UI. */
+  notes: string[];
+}
+
+export interface Episode {
+  index: number;
+  startedAt: string;
+  finishedAt: string;
+  policy: Policy;
+  actions: ActionResult[];
+  outcome: ChainOutcome;
+  score: Score;
+  /** Did this episode's policy beat the best so far? */
+  accepted: boolean;
+  /** 0G Storage root hash of this episode record. */
+  rootHash?: string;
+  /** 0G Compute trace for the decisions made this episode. */
+  compute?: { provider: string; model: string; totalCost: string | null; calls: number };
+}
+
+export interface AgentState {
+  createdAt: string;
+  address: `0x${string}`;
+  /** Best policy found so far — what a new episode mutates from. */
+  bestPolicy: Policy;
+  bestScore: number;
+  episodes: Episode[];
+  /** Root hashes of every archived policy version, oldest first. The lineage. */
+  lineage: { version: number; rootHash: string; score: number; accepted: boolean }[];
+  status: "idle" | "running" | "stopped" | "error";
+  lastError?: string;
+}
+
+/** The hand-written starting point. Deliberately mediocre: it commits a lot of
+ *  collateral to the call and then pulls hard on the AMM, which will revert.
+ *  The agent has to discover the guard's asymmetry to beat it. */
+export const SEED_POLICY: Policy = {
+  version: 1,
+  callFraction: 0.6,
+  strikeMultiple: 1.1,
+  premiumRate: 0.03,
+  ammFraction: 0.4,
+  pullAggression: 1.4,
+  rationale:
+    "Seed policy, written by hand and not tuned. Commits most collateral to the call " +
+    "and pulls aggressively on the AMM. Expected to trip InsufficientHeadroom.",
+};

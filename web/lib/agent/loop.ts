@@ -1,0 +1,170 @@
+// SERVER ONLY. One episode = one experiment, the analogue of autoresearch's
+// fixed 5-minute training run. Propose a policy, execute it on Sepolia, score
+// the resulting chain state, keep it only if it beat the best.
+
+import { formatEther, parseUnits, type Address } from "viem";
+import { NETWORKS } from "@/config/networks";
+import { proposePolicy } from "./brain";
+import {
+  Executor,
+  MIN_GAS_WEI,
+  agentAccount,
+  buildCallStrategy,
+  buildXycStrategy,
+  callStrategyHash,
+  episodeSalt,
+  publicClient,
+} from "./executor";
+import { storeEpisode } from "./lineage";
+import { computeScore, readOutcome } from "./scorer";
+import { loadState, saveState } from "./state";
+import type { ActionResult, Episode } from "./types";
+
+const net = NETWORKS.sepolia;
+
+/** Minted fresh each episode so every experiment starts from the same balance
+ *  and scores stay comparable — otherwise a later episode would be scored on a
+ *  wallet an earlier one had already drained. */
+const MINT_COLLATERAL = parseUnits("10", net.collateral.decimals);
+const MINT_STRIKE = parseUnits("40000", net.strike.decimals);
+
+export interface EpisodeReport {
+  ok: boolean;
+  episode?: Episode;
+  error?: string;
+}
+
+export async function runEpisode(): Promise<EpisodeReport> {
+  const state = loadState();
+  if (!state) return { ok: false, error: "Agent not created yet." };
+
+  const account = agentAccount();
+  const maker = account.address as Address;
+
+  // Gas gate. The agent cannot fund itself — refusing early with a clear
+  // message beats emitting a wall of failed transactions.
+  const gas = await publicClient().getBalance({ address: maker });
+  if (gas < MIN_GAS_WEI) {
+    const msg = `Agent wallet needs Sepolia ETH for gas. Has ${formatEther(gas)} ETH, needs at least ${formatEther(MIN_GAS_WEI)}. Fund ${maker}.`;
+    state.status = "error";
+    state.lastError = msg;
+    saveState(state);
+    return { ok: false, error: msg };
+  }
+
+  const index = state.episodes.length;
+  const startedAt = new Date().toISOString();
+
+  // 1. THINK — 0G Compute proposes the next policy from the history so far.
+  let proposal;
+  try {
+    proposal = await proposePolicy(state.bestPolicy, state.bestScore, state.episodes);
+  } catch (err) {
+    const msg = `0G Compute failed: ${(err as Error).message}`;
+    state.status = "error";
+    state.lastError = msg;
+    saveState(state);
+    return { ok: false, error: msg };
+  }
+  const policy = proposal.policy;
+
+  // 2. ACT — execute the policy on Sepolia with the agent's own key.
+  const exec = new Executor();
+  const salt = episodeSalt(index);
+
+  await exec.mintTokens(maker, MINT_COLLATERAL, MINT_STRIKE);
+  await exec.approveAll();
+
+  const walletCollateral = (await publicClient().readContract({
+    address: net.collateral.address,
+    abi: [{ type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ name: "a", type: "address" }], outputs: [{ type: "uint256" }] }] as const,
+    functionName: "balanceOf",
+    args: [maker],
+  })) as bigint;
+
+  const call = buildCallStrategy(policy, maker, walletCollateral, salt);
+  const xyc = buildXycStrategy(maker, salt);
+
+  await exec.shipCall(call);
+  await exec.sellCall(call); // reserves collateral — this is what the guard polices
+
+  // AMM leg, seeded from whatever the policy allocated.
+  const ammCollateral = (walletCollateral * BigInt(Math.round(policy.ammFraction * 10_000))) / BigInt(10_000);
+  const ammStrike = parseUnits(String(Math.round((Number(ammCollateral) / 1e18) * 2000)), net.strike.decimals);
+  if (ammCollateral > BigInt(0)) {
+    const [amt0, amt1] =
+      xyc.token0.toLowerCase() === net.collateral.address.toLowerCase()
+        ? [ammCollateral, ammStrike]
+        : [ammStrike, ammCollateral];
+    await exec.shipAmm(xyc, amt0, amt1);
+
+    // 3. THE TEST — pull collateral out at the policy's aggression. Above 1.0x
+    //    headroom this trips InsufficientHeadroom, which is exactly the lesson.
+    const headroom = (await publicClient().readContract({
+      address: net.addresses.solvencyGuard,
+      abi: [{ type: "function", name: "headroom", stateMutability: "view", inputs: [{ name: "m", type: "address" }, { name: "t", type: "address" }], outputs: [{ type: "uint256" }] }] as const,
+      functionName: "headroom",
+      args: [maker, net.collateral.address],
+    })) as bigint;
+
+    const pull = (headroom * BigInt(Math.round(policy.pullAggression * 10_000))) / BigInt(10_000);
+    if (pull > BigInt(0)) {
+      const pullResult = await exec.ammPull(xyc, pull, ammStrike);
+
+      // 4. RECOVERY — if the guard blocked the pull, demonstrate the asymmetry
+      //    by buying collateral back in. A policy that recovers is worth more
+      //    than one that simply stops.
+      if (!pullResult.ok && pullResult.revert === "InsufficientHeadroom") {
+        await exec.ammBuyBack(xyc, parseUnits("100", net.strike.decimals), ammCollateral);
+      }
+    }
+  }
+
+  // 5. SCORE — read the resulting state straight from the guard.
+  const hash = callStrategyHash(call);
+  const outcome = await readOutcome(maker, hash, call.premium, BigInt(0));
+  const score = computeScore(outcome, exec.results);
+
+  const accepted = score.total > state.bestScore;
+
+  const episode: Episode = {
+    index,
+    startedAt,
+    finishedAt: new Date().toISOString(),
+    policy,
+    actions: exec.results as ActionResult[],
+    outcome,
+    score,
+    accepted,
+    compute: {
+      provider: proposal.trace.provider,
+      model: proposal.trace.model,
+      totalCost: proposal.trace.totalCost,
+      calls: 1,
+    },
+  };
+
+  // 6. REMEMBER — archive to 0G Storage. A storage failure must not discard a
+  //    completed experiment, so it degrades to a local-only record.
+  const previous = state.lineage.length > 0 ? state.lineage[state.lineage.length - 1].rootHash : null;
+  try {
+    const stored = await storeEpisode(maker, episode, previous);
+    episode.rootHash = stored.rootHash;
+    state.lineage.push({ version: policy.version, rootHash: stored.rootHash, score: score.total, accepted });
+  } catch (err) {
+    episode.rootHash = undefined;
+    state.lastError = `0G Storage write failed (episode kept locally): ${(err as Error).message}`;
+  }
+
+  // 7. KEEP OR DISCARD — the autoresearch move. Only a better score is adopted.
+  if (accepted) {
+    state.bestPolicy = policy;
+    state.bestScore = score.total;
+  }
+
+  state.episodes.push(episode);
+  state.status = "idle";
+  saveState(state);
+
+  return { ok: true, episode };
+}

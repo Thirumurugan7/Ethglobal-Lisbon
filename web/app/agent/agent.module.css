@@ -1,0 +1,212 @@
+/* Agent Studio — deliberately reuses the same tokens as the trading studio so
+   the two pages read as one product. */
+
+.app {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1.4rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.brand { display: flex; align-items: center; gap: 0.6rem; }
+.brandName { font-weight: 650; font-size: 0.95rem; letter-spacing: -0.01em; }
+.brandSub { font-size: 0.72rem; color: var(--muted); }
+
+.container {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 1.6rem 1.4rem 4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.hero {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 1.4rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.heroTitle { font-size: 1.25rem; font-weight: 680; letter-spacing: -0.02em; margin-bottom: 0.35rem; }
+.heroSub { color: var(--muted); font-size: 0.88rem; line-height: 1.55; max-width: 62ch; }
+
+/* The three-stage setup rail: create -> fund -> launch */
+.rail { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8rem; margin-top: 1.2rem; }
+@media (max-width: 760px) { .rail { grid-template-columns: 1fr; } }
+
+.stage {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.9rem;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.stageOn { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.stageDone { border-color: var(--success-border); background: var(--success-bg); }
+
+.stageHead { display: flex; align-items: center; gap: 0.5rem; font-size: 0.78rem; font-weight: 620; }
+.stageNum {
+  width: 1.35rem; height: 1.35rem; border-radius: 999px;
+  display: grid; place-items: center;
+  font-size: 0.7rem; font-weight: 700;
+  background: var(--border); color: var(--muted);
+}
+.stageNumOn { background: var(--accent); color: var(--accent-contrast); }
+.stageNumDone { background: var(--success); color: #fff; }
+.stageBody { font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
+
+.addr {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  word-break: break-all;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.45rem 0.55rem;
+  color: var(--text);
+}
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-radius: 10px;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.82rem;
+  font-weight: 620;
+  cursor: pointer;
+  transition: filter 120ms ease;
+}
+.btn:hover:not(:disabled) { filter: brightness(1.06); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.btnGhost {
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text);
+  border-radius: 10px;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btnGhost:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.controls { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+
+/* Score summary strip */
+.scoreBar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 1rem 1.2rem;
+}
+.scoreItem { display: flex; flex-direction: column; gap: 0.15rem; }
+.scoreLabel { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.scoreVal { font-size: 1.15rem; font-weight: 660; font-variant-numeric: tabular-nums; }
+.scoreGood { color: var(--success); }
+.scoreBad { color: var(--danger); }
+
+/* Episode list */
+.epList { display: flex; flex-direction: column; gap: 0.6rem; }
+
+.ep {
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 0.85rem 1rem;
+}
+.epAccepted { border-left-color: var(--success); }
+.epRejected { border-left-color: var(--muted); }
+
+.epHead { display: flex; align-items: baseline; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; }
+.epTitle { font-weight: 620; font-size: 0.88rem; }
+.epScore { font-variant-numeric: tabular-nums; font-weight: 680; font-size: 0.95rem; }
+
+.epGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 0.5rem 1rem;
+  margin-top: 0.6rem;
+  font-size: 0.74rem;
+}
+.epK { color: var(--muted); }
+.epV { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+.rationale {
+  margin-top: 0.65rem;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--muted);
+  border-left: 2px solid var(--border);
+  padding-left: 0.7rem;
+  font-style: italic;
+}
+
+.tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.6rem; }
+.tag {
+  font-size: 0.68rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.tagBad { border-color: var(--danger-border); background: var(--danger-bg); color: var(--danger); }
+.tagOk { border-color: var(--success-border); background: var(--success-bg); color: var(--success); }
+
+.link { color: var(--accent); text-decoration: none; font-size: 0.72rem; }
+.link:hover { text-decoration: underline; }
+
+.errorBox {
+  border: 1px solid var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-radius: var(--radius);
+  padding: 0.8rem 1rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.note {
+  border: 1px solid var(--info-border);
+  background: var(--info-bg);
+  color: var(--info);
+  border-radius: var(--radius);
+  padding: 0.8rem 1rem;
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.sectionTitle { font-size: 0.95rem; font-weight: 640; margin-top: 0.6rem; }
+
+.empty {
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
