@@ -289,14 +289,14 @@ export class Executor {
 
   /** Pull collateral OUT through the AMM. This is the direction the guard blocks
    *  once it would breach a reservation. */
-  async ammPull(s: XycStrategy, collateralOut: bigint, strikeInMax: bigint) {
+  async ammPull(s: XycStrategy, collateralOut: bigint, strikeInMax: bigint, capped: "none" | "headroom" | "pool" = "none") {
     const w = walletClient();
     const zeroForOne = s.token1.toLowerCase() === net.collateral.address.toLowerCase();
     return this.send("AMM_PULL", () =>
       w.writeContract({
         address: net.addresses.uiTaker, abi: [...takerHarnessAbi, ...agentErrorsAbi], functionName: "swapOut",
         args: [net.addresses.guardedXyc, s, zeroForOne, collateralOut, strikeInMax],
-      }), `out=${collateralOut}`);
+      }), capped === "none" ? `out=${collateralOut}` : `out=${collateralOut} (capped by ${capped})`);
   }
 
   /** Buy collateral BACK IN. Always permitted — this is the asymmetry that lets

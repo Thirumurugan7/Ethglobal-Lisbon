@@ -2,6 +2,7 @@
 // Given the best policy so far and what happened in past episodes, it proposes
 // a mutated policy — the analogue of autoresearch's agent editing train.py.
 
+import { PROTOCOL_BRIEF } from "./protocol";
 import type { Episode, Policy } from "./types";
 
 const ROUTER = process.env.ZG_ROUTER_BASE_URL ?? "https://router-api-testnet.integratenetwork.work/v1";
@@ -22,45 +23,38 @@ export interface Proposal {
   raw: string;
 }
 
-const SYSTEM = `
-You are an autonomous trading agent operating the Aqua shared-collateral protocol.
-
-THE MECHANIC — this is unusual, read it carefully:
-- Collateral NEVER leaves the maker's wallet. Aqua pulls it via an ERC20 approval.
-- ONE wallet balance simultaneously backs multiple strategies: a sold covered call
-  and a constant-product AMM leg.
-- SolvencyGuard defines: headroom = walletBalance - totalReserved (floored at 0).
-- Selling a call RESERVES collateral. An AMM trade pulling collateral OUT must leave
-  walletBalance >= totalReserved or it REVERTS with InsufficientHeadroom.
-- THE ASYMMETRY: a reservation blocks pulling collateral OUT, but never blocks
-  buying it BACK IN. A leg at zero headroom is not dead — an AMM trade in the
-  opposite direction restores headroom and revives it.
-
-YOU ARE SCORED ON (higher is better):
+const SYSTEM = [
+  "You are an autonomous agent operating the Aqua shared-collateral protocol on Ethereum Sepolia.",
+  "",
+  PROTOCOL_BRIEF,
+  "",
+  `YOU ARE SCORED ON (higher is better):
   +100 x capital efficiency  (reserved / walletBalance — collateral actually working)
   + 50 x headroom discipline (rewards utilisation approaching ~90%, punishes overshoot)
-  +100 x premium ratio       (capped at 0.15 — a bounded bonus, cannot dominate)
+  +100 x premium ratio       (capped at 0.15 — bounded, cannot dominate)
   +100 x amm fees            (capped at 0.10)
   -  penalties per revert    (InsufficientHeadroom = -40, the heaviest)
 
-So: commit as much collateral as possible WITHOUT tripping the guard. Reverts cost
-far more than idle capital earns. Learn where the edge is.
+Commit as much collateral as possible WITHOUT tripping the guard. Reverts cost far
+more than idle capital earns.
 
 YOUR POLICY is five numbers:
-  callFraction     0..1   share of wallet collateral committed to the call leg
-  strikeMultiple   >1     strike as a multiple of the 2000 reference price
-  premiumRate      0..1   premium as a fraction of notional value
-  ammFraction      0..1   share of wallet collateral seeded into the AMM leg
-  pullAggression   0..2   how hard to pull collateral out, as a fraction of headroom
-                          (ABOVE 1.0 EXCEEDS HEADROOM AND WILL REVERT)
+  callFraction     0..1    share of wallet collateral committed to the call leg
+  strikeMultiple   >1      strike as a multiple of the 2000 reference price
+  premiumRate      0..1    premium as a fraction of notional value
+  ammFraction      0..1    share of wallet collateral seeded into the AMM leg
+  pullAggression   0..1    fraction of CURRENT HEADROOM to pull back out
+                           (the runtime hard-caps this at headroom, per protocol
+                           rule 2 — asking for more than 1.0 buys you nothing)
 
-Propose the next policy. Change deliberately — if the last episode reverted, work out
-which number caused it. If it scored well, push further in that direction but do not
-blow past the limit. Explain your reasoning in the rationale field.
+callFraction + ammFraction must stay below 0.95; they draw on the same wallet.
+
+Change deliberately. If the last episode reverted, work out which number caused it.
+If it scored well, push further in that direction without crossing the limit.
 
 Respond with ONE raw JSON object and nothing else. No markdown fences, no prose outside it:
-{"callFraction":0.5,"strikeMultiple":1.1,"premiumRate":0.03,"ammFraction":0.3,"pullAggression":0.8,"rationale":"..."}
-`.trim();
+{"callFraction":0.5,"strikeMultiple":1.1,"premiumRate":0.03,"ammFraction":0.3,"pullAggression":0.8,"rationale":"..."}`,
+].join("\n");
 
 function history(episodes: Episode[]): string {
   if (episodes.length === 0) return "No episodes yet. This is the first attempt.";
@@ -79,8 +73,8 @@ function history(episodes: Episode[]): string {
 }
 
 /** Keeps the model inside physically meaningful bounds. A model that returns
- *  pullAggression: 50 should be corrected, not obeyed — but the range still
- *  permits going over 1.0, because discovering that limit is the agent's job. */
+ *  pullAggression: 50 should be corrected, not obeyed. Protocol rule 2 caps the
+ *  pull at headroom anyway, so proposing above 1.0 would buy nothing. */
 function clamp(n: unknown, lo: number, hi: number, fallback: number): number {
   const v = typeof n === "number" && Number.isFinite(n) ? n : Number(n);
   if (!Number.isFinite(v)) return fallback;
@@ -164,7 +158,7 @@ export async function proposePolicy(
     strikeMultiple: clamp(parsed.strikeMultiple, 1.0, 3.0, best.strikeMultiple),
     premiumRate: clamp(parsed.premiumRate, 0.001, 0.5, best.premiumRate),
     ammFraction: clamp(parsed.ammFraction, 0.0, 0.95, best.ammFraction),
-    pullAggression: clamp(parsed.pullAggression, 0.0, 2.0, best.pullAggression),
+    pullAggression: clamp(parsed.pullAggression, 0.0, 1.0, best.pullAggression),
     rationale: typeof parsed.rationale === "string" ? parsed.rationale.slice(0, 800) : "(no rationale given)",
   };
 

@@ -16,6 +16,7 @@ import {
   episodeSalt,
   publicClient,
 } from "./executor";
+import { canReserve, capPull, readPosition } from "./protocol";
 import { storeEpisode } from "./lineage";
 import { computeScore, readOutcome } from "./scorer";
 import { loadState, saveState } from "./state";
@@ -106,7 +107,23 @@ export async function runEpisode(): Promise<EpisodeReport> {
   const xyc = buildXycStrategy(maker, salt);
 
   await exec.shipCall(call);
-  const sellResult = await exec.sellCall(call); // reserves collateral — what the guard polices
+
+  // Protocol rule 1: derive the position from state rather than assuming the
+  // ship landed. Rule 6: reserved is shared, so verify headroom can absorb this
+  // notional BEFORE spending gas on a buy() the guard would reject.
+  const hash = callStrategyHash(call);
+  const position = await readPosition(maker, hash, call.notional);
+  const reserveCheck = canReserve(position, call.notional);
+
+  let sellResult: ActionResult;
+  if (reserveCheck.ok) {
+    sellResult = await exec.sellCall(call); // reserve(notional) — what the guard polices
+  } else {
+    // Not a wasted transaction: a precondition the agent should have respected.
+    // Scored as a revert so the lesson still lands, but without burning gas.
+    sellResult = { kind: "SELL_CALL", ok: false, revert: reserveCheck.reason?.split(":")[0] ?? "PreconditionFailed", note: reserveCheck.reason };
+    exec.results.push(sellResult);
+  }
 
   // AMM leg, seeded from whatever the policy allocated.
   const ammCollateral = (walletCollateral * BigInt(Math.round(policy.ammFraction * 10_000))) / BigInt(10_000);
@@ -129,18 +146,15 @@ export async function runEpisode(): Promise<EpisodeReport> {
 
     const desired = (headroom * BigInt(Math.round(policy.pullAggression * 10_000))) / BigInt(10_000);
 
-    // A constant-product pool can never hand back more than it holds, and
-    // asking for more reverts on arithmetic long before the guard is consulted.
-    // That failure teaches the agent nothing about solvency, so cap the request
-    // at what the pool can physically source and let the GUARD be the binding
-    // constraint — which is the whole point of the experiment.
-    const poolCap = (ammCollateral * BigInt(85)) / BigInt(100);
-    const pull = desired < poolCap ? desired : poolCap;
+    // Protocol rule 2: never request more than headroom. The guard would revert
+    // it, so capping converts a wasted transaction into a legal one that still
+    // drives utilisation to the edge. The pool depth cap is separate physics.
+    const { amount: pull, capped } = capPull(desired, headroom, ammCollateral);
 
     if (pull > BigInt(0)) {
       // Generous input ceiling: the agent is being scored on solvency, not on
       // slippage tolerance, so ExcessiveInputAmount would be noise.
-      const pullResult = await exec.ammPull(xyc, pull, ammStrike * BigInt(10));
+      const pullResult = await exec.ammPull(xyc, pull, ammStrike * BigInt(10), capped);
 
       // 4. RECOVERY — if the guard blocked the pull, demonstrate the asymmetry
       //    by buying collateral back in. A policy that recovers is worth more
@@ -152,7 +166,6 @@ export async function runEpisode(): Promise<EpisodeReport> {
   }
 
   // 5. SCORE — read the resulting state straight from the guard.
-  const hash = callStrategyHash(call);
   const outcome = await readOutcome(maker, hash, call.premium, BigInt(0));
   const score = computeScore(outcome, exec.results);
 
