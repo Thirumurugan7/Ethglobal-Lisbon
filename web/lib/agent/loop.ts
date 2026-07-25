@@ -36,11 +36,11 @@ export interface EpisodeReport {
   error?: string;
 }
 
-export async function runEpisode(): Promise<EpisodeReport> {
-  const state = loadState();
-  if (!state) return { ok: false, error: "Agent not created yet." };
+export async function runEpisode(agentId: string): Promise<EpisodeReport> {
+  const state = loadState(agentId);
+  if (!state) return { ok: false, error: `No agent ${agentId}. Create one first.` };
 
-  const account = agentAccount();
+  const account = agentAccount(agentId);
   const maker = account.address as Address;
 
   // Gas gate. The agent cannot fund itself — refusing early with a clear
@@ -50,12 +50,18 @@ export async function runEpisode(): Promise<EpisodeReport> {
     const msg = `Agent wallet needs Sepolia ETH for gas. Has ${formatEther(gas)} ETH, needs at least ${formatEther(MIN_GAS_WEI)}. Fund ${maker}.`;
     state.status = "error";
     state.lastError = msg;
-    saveState(state);
+    saveState(agentId, state);
     return { ok: false, error: msg };
   }
 
   const index = state.episodes.length;
   const startedAt = new Date().toISOString();
+
+  // Publish progress before the slow part so the dashboard shows "thinking"
+  // rather than nothing for the ~10s the 0G Compute round trip takes.
+  state.status = "running";
+  state.live = { episodeIndex: index, phase: "thinking", startedAt, actions: [] };
+  saveState(agentId, state);
 
   // 1. THINK — 0G Compute proposes the next policy from the history so far.
   let proposal;
@@ -65,13 +71,24 @@ export async function runEpisode(): Promise<EpisodeReport> {
     const msg = `0G Compute failed: ${(err as Error).message}`;
     state.status = "error";
     state.lastError = msg;
-    saveState(state);
+    state.live = null;
+    saveState(agentId, state);
     return { ok: false, error: msg };
   }
   const policy = proposal.policy;
 
   // 2. ACT — execute the policy on Sepolia with the agent's own key.
-  const exec = new Executor();
+  state.live = { episodeIndex: index, phase: "acting", startedAt, mode: proposal.mode, policy, actions: [] };
+  saveState(agentId, state);
+
+  const exec = new Executor(agentId, (r) => {
+    // Persist after every single action so a poll mid-episode sees the feed
+    // grow in real time instead of waiting for the whole run to finish.
+    if (state.live) {
+      state.live.actions = [...exec.results, r].slice(-16);
+      saveState(agentId, state);
+    }
+  });
   const salt = episodeSalt(index);
 
   await exec.mintTokens(maker, MINT_COLLATERAL, MINT_STRIKE);
@@ -166,6 +183,7 @@ export async function runEpisode(): Promise<EpisodeReport> {
   }
 
   // 5. SCORE — read the resulting state straight from the guard.
+  if (state.live) { state.live.phase = "scoring"; saveState(agentId, state); }
   const outcome = await readOutcome(maker, hash, call.premium, BigInt(0));
   const score = computeScore(outcome, exec.results);
 
@@ -199,6 +217,7 @@ export async function runEpisode(): Promise<EpisodeReport> {
 
   // 6. REMEMBER — archive to 0G Storage. A storage failure must not discard a
   //    completed experiment, so it degrades to a local-only record.
+  if (state.live) { state.live.phase = "archiving"; saveState(agentId, state); }
   const previous = state.lineage.length > 0 ? state.lineage[state.lineage.length - 1].rootHash : null;
   try {
     const stored = await storeEpisode(maker, episode, previous);
@@ -217,7 +236,8 @@ export async function runEpisode(): Promise<EpisodeReport> {
 
   state.episodes.push(episode);
   state.status = "idle";
-  saveState(state);
+  state.live = null;
+  saveState(agentId, state);
 
   return { ok: true, episode };
 }

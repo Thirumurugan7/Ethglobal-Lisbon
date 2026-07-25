@@ -99,9 +99,23 @@ export interface Episode {
   compute?: { provider: string; model: string; totalCost: string | null; calls: number };
 }
 
+/** Written mid-episode so the dashboard can show progress while the run is
+ *  still in flight — without it the UI is blank for ~2 minutes per episode. */
+export interface LiveProgress {
+  episodeIndex: number;
+  phase: "thinking" | "acting" | "scoring" | "archiving";
+  startedAt: string;
+  mode?: "EXPLOIT" | "EXPLORE" | "ESCAPE";
+  policy?: Policy;
+  actions: ActionResult[];
+}
+
 export interface AgentState {
   createdAt: string;
   address: `0x${string}`;
+  name: string;
+  /** Non-null only while an episode is running. */
+  live?: LiveProgress | null;
   /** Best policy found so far — what a new episode mutates from. */
   bestPolicy: Policy;
   bestScore: number;

@@ -7,14 +7,18 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 /**
- * Runs exactly ONE episode per call. The loop lives in the browser (or a cron)
- * calling this repeatedly, rather than in a long-lived server process — that
- * keeps every iteration resumable and lets the user stop between experiments.
+ * Runs exactly ONE episode for ONE agent. The loop lives in the browser calling
+ * this repeatedly rather than in a long-lived server process, so every
+ * iteration is resumable and the user can stop between experiments.
  */
-export async function POST() {
+export async function POST(req: Request) {
+  const agentId = new URL(req.url).searchParams.get("agent");
+  if (!agentId) {
+    return NextResponse.json({ ok: false, error: "agent query parameter is required" }, { status: 400 });
+  }
   try {
-    const report = await runEpisode();
-    const state = loadState();
+    const report = await runEpisode(agentId);
+    const state = loadState(agentId);
     return NextResponse.json({
       ok: report.ok,
       error: report.error ?? null,

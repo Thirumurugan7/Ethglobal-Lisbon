@@ -36,16 +36,16 @@ export const MAX_TX_PER_EPISODE = 12;
 /** Refuse to start an episode below this — enough for ~1 episode of gas. */
 export const MIN_GAS_WEI = BigInt("3000000000000000"); // 0.003 ETH
 
-export function agentAccount() {
-  return privateKeyToAccount(getAgentKey().privateKey);
+export function agentAccount(agentId: string) {
+  return privateKeyToAccount(getAgentKey(agentId).privateKey);
 }
 
 export function publicClient() {
   return createPublicClient({ chain: sepolia, transport: http(net.rpcUrl) });
 }
 
-export function walletClient() {
-  return createWalletClient({ account: agentAccount(), chain: sepolia, transport: http(net.rpcUrl) });
+export function walletClient(agentId: string) {
+  return createWalletClient({ account: agentAccount(agentId), chain: sepolia, transport: http(net.rpcUrl) });
 }
 
 /** Each episode gets a unique salt so it ships a fresh strategy rather than
@@ -167,7 +167,9 @@ export class Executor {
   private sent = 0;
   readonly results: ActionResult[] = [];
 
-  constructor(private readonly onTx?: (r: ActionResult) => void) {}
+  /** `onTx` fires after every action so the caller can persist live progress —
+   *  that callback is what makes the dashboard update during a run, not after. */
+  constructor(private readonly agentId: string, private readonly onTx?: (r: ActionResult) => void) {}
 
   get txCount() {
     return this.sent;
@@ -210,7 +212,7 @@ export class Executor {
   }
 
   async mintTokens(to: Address, collateralAmt: bigint, strikeAmt: bigint) {
-    const w = walletClient();
+    const w = walletClient(this.agentId);
     await this.send("MINT_TOKENS", () =>
       w.writeContract({ address: net.collateral.address, abi: [...erc20Abi, ...agentErrorsAbi], functionName: "mint", args: [to, collateralAmt] }),
       `${collateralAmt} ${net.collateral.symbol}`);
@@ -227,7 +229,7 @@ export class Executor {
    *    Approving only Aqua makes every sell revert ERC20InsufficientAllowance.
    */
   async approveAll() {
-    const w = walletClient();
+    const w = walletClient(this.agentId);
     const pairs: [Address, Address][] = [
       [net.collateral.address, net.addresses.aqua],
       [net.strike.address, net.addresses.aqua],
@@ -236,7 +238,7 @@ export class Executor {
     for (const [token, spender] of pairs) {
       const allowance = await publicClient().readContract({
         address: token, abi: erc20Abi, functionName: "allowance",
-        args: [agentAccount().address, spender],
+        args: [agentAccount(this.agentId).address, spender],
       });
       // Skip if already approved — pointless gas is a score penalty in disguise.
       if ((allowance as bigint) > maxUint256 / BigInt(2)) continue;
@@ -247,7 +249,7 @@ export class Executor {
   }
 
   async shipCall(s: CallStrategy) {
-    const w = walletClient();
+    const w = walletClient(this.agentId);
     return this.send("SHIP_CALL", () =>
       w.writeContract({
         address: net.addresses.aqua, abi: [...iAquaAbi, ...agentErrorsAbi], functionName: "ship",
@@ -256,7 +258,7 @@ export class Executor {
   }
 
   async shipAmm(s: XycStrategy, amt0: bigint, amt1: bigint) {
-    const w = walletClient();
+    const w = walletClient(this.agentId);
     return this.send("SHIP_AMM", () =>
       w.writeContract({
         address: net.addresses.aqua, abi: [...iAquaAbi, ...agentErrorsAbi], functionName: "ship",
@@ -267,7 +269,7 @@ export class Executor {
   /** The agent is its own counterparty here — buy() reserves the collateral,
    *  which is the state change the guard is scored on. */
   async sellCall(s: CallStrategy) {
-    const w = walletClient();
+    const w = walletClient(this.agentId);
     return this.send("SELL_CALL", () =>
       w.writeContract({ address: net.addresses.coveredCall, abi: [...coveredCallAppAbi, ...agentErrorsAbi], functionName: "buy", args: [s] }),
       `premium=${s.premium} strike=${s.strike}`);
@@ -277,7 +279,7 @@ export class Executor {
    *  is the holder (it bought its own option), so it is entitled to exercise.
    *  Without this every episode inherits the last one's locked collateral. */
   async settlePrevious(s: CallStrategy, collateralOut: bigint) {
-    const w = walletClient();
+    const w = walletClient(this.agentId);
     return this.send("SETTLE_PREVIOUS", () =>
       w.writeContract({
         address: net.addresses.coveredCall,
@@ -290,7 +292,7 @@ export class Executor {
   /** Pull collateral OUT through the AMM. This is the direction the guard blocks
    *  once it would breach a reservation. */
   async ammPull(s: XycStrategy, collateralOut: bigint, strikeInMax: bigint, capped: "none" | "headroom" | "pool" = "none") {
-    const w = walletClient();
+    const w = walletClient(this.agentId);
     const zeroForOne = s.token1.toLowerCase() === net.collateral.address.toLowerCase();
     return this.send("AMM_PULL", () =>
       w.writeContract({
@@ -302,7 +304,7 @@ export class Executor {
   /** Buy collateral BACK IN. Always permitted — this is the asymmetry that lets
    *  a blocked leg trade its way back into headroom. */
   async ammBuyBack(s: XycStrategy, strikeOut: bigint, collateralInMax: bigint) {
-    const w = walletClient();
+    const w = walletClient(this.agentId);
     const zeroForOne = s.token0.toLowerCase() === net.collateral.address.toLowerCase();
     return this.send("AMM_BUY_BACK", () =>
       w.writeContract({
