@@ -9,6 +9,7 @@ import { NetworkSwitcher } from "@/components/NetworkSwitcher";
 import { MintControls } from "@/components/MintControls";
 import { ForkControls } from "@/components/ForkControls";
 import { PositionBar } from "@/components/studio/ui";
+import { RiskAdvisor } from "@/components/studio/RiskAdvisor";
 import { TxLogProvider, ActivityLog } from "@/components/studio/TxLog";
 import { CoveredCallFlow } from "@/components/studio/CoveredCallFlow";
 import { GuardedAmmFlow } from "@/components/studio/GuardedAmmFlow";
@@ -65,6 +66,8 @@ export default function Studio() {
           </div>
         ) : (
           <>
+            <RiskAdvisor net={net} />
+
             <details className={s.setup}>
               <summary className={s.setupSummary}>
                 <span>⚙ Setup</span>
