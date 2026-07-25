@@ -93,7 +93,7 @@
 }
 .btnPrimary {
   color: #fff;
-  background: var(--grad);
+  background: var(--accent);
   background-size: 160% 160%;
   border: 1px solid transparent;
   box-shadow: 0 10px 30px color-mix(in srgb, var(--accent-2) 42%, transparent);
