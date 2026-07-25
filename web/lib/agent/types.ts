@@ -29,7 +29,8 @@ export type ActionKind =
   | "SHIP_AMM"
   | "SELL_CALL"
   | "AMM_PULL"
-  | "AMM_BUY_BACK";
+  | "AMM_BUY_BACK"
+  | "SETTLE_PREVIOUS";
 
 export interface ActionResult {
   kind: ActionKind;
@@ -66,11 +67,25 @@ export interface Score {
   notes: string[];
 }
 
+/** The exact call terms an episode shipped. Persisted so the NEXT episode can
+ *  settle it and release its reservation — without this, reservations
+ *  accumulate forever and every later episode is scored in a degraded
+ *  environment it did not cause. */
+export interface StoredCallTerms {
+  notional: string;
+  strike: string;
+  premium: string;
+  expiry: number;
+  salt: string;
+  sold: boolean;
+}
+
 export interface Episode {
   index: number;
   startedAt: string;
   finishedAt: string;
   policy: Policy;
+  callTerms?: StoredCallTerms;
   actions: ActionResult[];
   outcome: ChainOutcome;
   score: Score;

@@ -6,6 +6,7 @@ import { formatEther, parseUnits, type Address } from "viem";
 import { NETWORKS } from "@/config/networks";
 import { proposePolicy } from "./brain";
 import {
+  type CallStrategy,
   Executor,
   MIN_GAS_WEI,
   agentAccount,
@@ -75,6 +76,25 @@ export async function runEpisode(): Promise<EpisodeReport> {
   await exec.mintTokens(maker, MINT_COLLATERAL, MINT_STRIKE);
   await exec.approveAll();
 
+  // Release the previous episode's reservation so this experiment starts from a
+  // comparable environment. Reservations are permanent until settled, so
+  // skipping this makes totalReserved grow without bound and every later
+  // episode gets scored on a wallet the agent never had a chance to free.
+  const prev = state.episodes[state.episodes.length - 1];
+  if (prev?.callTerms?.sold) {
+    const prevStrategy: CallStrategy = {
+      maker,
+      collateral: net.collateral.address,
+      strikeAsset: net.strike.address,
+      notional: BigInt(prev.callTerms.notional),
+      strike: BigInt(prev.callTerms.strike),
+      premium: BigInt(prev.callTerms.premium),
+      expiry: prev.callTerms.expiry,
+      salt: prev.callTerms.salt as `0x${string}`,
+    };
+    await exec.settlePrevious(prevStrategy, BigInt(prev.callTerms.notional));
+  }
+
   const walletCollateral = (await publicClient().readContract({
     address: net.collateral.address,
     abi: [{ type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ name: "a", type: "address" }], outputs: [{ type: "uint256" }] }] as const,
@@ -86,7 +106,7 @@ export async function runEpisode(): Promise<EpisodeReport> {
   const xyc = buildXycStrategy(maker, salt);
 
   await exec.shipCall(call);
-  await exec.sellCall(call); // reserves collateral — this is what the guard polices
+  const sellResult = await exec.sellCall(call); // reserves collateral — what the guard polices
 
   // AMM leg, seeded from whatever the policy allocated.
   const ammCollateral = (walletCollateral * BigInt(Math.round(policy.ammFraction * 10_000))) / BigInt(10_000);
@@ -143,6 +163,14 @@ export async function runEpisode(): Promise<EpisodeReport> {
     startedAt,
     finishedAt: new Date().toISOString(),
     policy,
+    callTerms: {
+      notional: call.notional.toString(),
+      strike: call.strike.toString(),
+      premium: call.premium.toString(),
+      expiry: call.expiry,
+      salt: call.salt,
+      sold: sellResult.ok,
+    },
     actions: exec.results as ActionResult[],
     outcome,
     score,

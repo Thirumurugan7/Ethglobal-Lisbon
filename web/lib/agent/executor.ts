@@ -273,6 +273,20 @@ export class Executor {
       `premium=${s.premium} strike=${s.strike}`);
   }
 
+  /** Settle a previous episode's call so its reservation is released. The agent
+   *  is the holder (it bought its own option), so it is entitled to exercise.
+   *  Without this every episode inherits the last one's locked collateral. */
+  async settlePrevious(s: CallStrategy, collateralOut: bigint) {
+    const w = walletClient();
+    return this.send("SETTLE_PREVIOUS", () =>
+      w.writeContract({
+        address: net.addresses.coveredCall,
+        abi: [...coveredCallAppAbi, ...agentErrorsAbi],
+        functionName: "exercise",
+        args: [s, collateralOut],
+      }), `release ${collateralOut}`);
+  }
+
   /** Pull collateral OUT through the AMM. This is the direction the guard blocks
    *  once it would breach a reservation. */
   async ammPull(s: XycStrategy, collateralOut: bigint, strikeInMax: bigint) {
