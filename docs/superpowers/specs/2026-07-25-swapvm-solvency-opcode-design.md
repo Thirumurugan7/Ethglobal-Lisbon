@@ -209,3 +209,5 @@ swap-vm is `LicenseRef-Degensoft-SwapVM-1.1` (source-available, not open source)
 Vendored files keep their SPDX headers and `© 2025 Degensoft Ltd` notices. Our
 new files (`GuardedAquaSwapVMRouter`, the instruction, tests) are MIT and clearly
 mark which swap-vm symbols they extend. We do not relicense vendored code.
+
+> **Implementation note (2026-07-25):** the plan and shipped code took the cleaner path of renaming the reserved enum slot `_21`→`SolvencyGuard` in the vendored `OpcodeList.sol` (a one-line, index-preserving edit) rather than leaving the enum untouched. This supersedes the "do not edit the enum" wording above; `swapvm/README.md` documents the real behavior.
