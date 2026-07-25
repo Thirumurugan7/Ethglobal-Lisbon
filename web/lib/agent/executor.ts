@@ -127,21 +127,40 @@ export function callStrategyHash(s: CallStrategy): Hex {
   );
 }
 
+/** Custom errors from every contract the agent touches. viem can only name a
+ *  revert if the error is in the ABI it was given — without these the agent
+ *  gets an opaque "reverted with signature 0x…" and learns nothing from it. */
+export const agentErrorsAbi = [
+  { type: "error", name: "InsufficientHeadroom", inputs: [{ type: "address" }, { type: "address" }, { type: "uint256" }, { type: "uint256" }] },
+  { type: "error", name: "ReservationExists", inputs: [{ type: "address" }, { type: "address" }, { type: "address" }, { type: "bytes32" }] },
+  { type: "error", name: "ExceedsShippedBalance", inputs: [{ type: "address" }, { type: "address" }, { type: "uint256" }, { type: "uint256" }] },
+  { type: "error", name: "NoReservation", inputs: [{ type: "address" }, { type: "address" }, { type: "address" }, { type: "bytes32" }] },
+  { type: "error", name: "ZeroAmount", inputs: [] },
+  { type: "error", name: "AlreadySold", inputs: [] },
+  { type: "error", name: "Expired", inputs: [] },
+  { type: "error", name: "InsufficientShippedCollateral", inputs: [{ type: "uint256" }, { type: "uint256" }] },
+  { type: "error", name: "InsufficientOutputAmount", inputs: [{ type: "uint256" }, { type: "uint256" }] },
+  { type: "error", name: "ExcessiveInputAmount", inputs: [{ type: "uint256" }, { type: "uint256" }] },
+  { type: "error", name: "ERC20InsufficientAllowance", inputs: [{ type: "address" }, { type: "uint256" }, { type: "uint256" }] },
+  { type: "error", name: "ERC20InsufficientBalance", inputs: [{ type: "address" }, { type: "uint256" }, { type: "uint256" }] },
+] as const;
+
 /** Pull the custom-error name out of a viem revert so the score can penalize
  *  the specific failure the guard produced, not just "it failed". */
 function decodeRevert(err: unknown): string {
   const msg = (err as Error)?.message ?? String(err);
   const known = [
-    "InsufficientHeadroom",
-    "ReservationExists",
-    "ExceedsShippedBalance",
-    "NoReservation",
-    "ZeroAmount",
-    "PushToNonActiveStrategyPrevented",
+    "InsufficientHeadroom", "ReservationExists", "ExceedsShippedBalance", "NoReservation",
+    "PushToNonActiveStrategyPrevented", "AlreadySold", "Expired", "InsufficientShippedCollateral",
+    "ExcessiveInputAmount", "InsufficientOutputAmount",
+    "ERC20InsufficientAllowance", "ERC20InsufficientBalance", "ZeroAmount",
   ];
   for (const name of known) if (msg.includes(name)) return name;
   if (/insufficient funds/i.test(msg)) return "OutOfGas";
-  return msg.split("\n")[0].slice(0, 140);
+  // Arithmetic underflow inside the AMM means the pool cannot source the
+  // requested output — distinct from a guard block, and scored differently.
+  if (/underflow|overflow|0x11/.test(msg)) return "PoolTooShallow";
+  return msg.split("\n")[0].slice(0, 120);
 }
 
 export class Executor {
@@ -193,25 +212,37 @@ export class Executor {
   async mintTokens(to: Address, collateralAmt: bigint, strikeAmt: bigint) {
     const w = walletClient();
     await this.send("MINT_TOKENS", () =>
-      w.writeContract({ address: net.collateral.address, abi: erc20Abi, functionName: "mint", args: [to, collateralAmt] }),
+      w.writeContract({ address: net.collateral.address, abi: [...erc20Abi, ...agentErrorsAbi], functionName: "mint", args: [to, collateralAmt] }),
       `${collateralAmt} ${net.collateral.symbol}`);
     await this.send("MINT_TOKENS", () =>
-      w.writeContract({ address: net.strike.address, abi: erc20Abi, functionName: "mint", args: [to, strikeAmt] }),
+      w.writeContract({ address: net.strike.address, abi: [...erc20Abi, ...agentErrorsAbi], functionName: "mint", args: [to, strikeAmt] }),
       `${strikeAmt} ${net.strike.symbol}`);
   }
 
+  /**
+   * Two distinct spenders, and missing either one breaks a different step:
+   *  - Aqua pulls shipped collateral, so both tokens must be approved to it.
+   *  - CoveredCallApp.buy() ends with safeTransferFrom(buyer -> maker) of the
+   *    PREMIUM, so the strike asset must ALSO be approved to the app itself.
+   *    Approving only Aqua makes every sell revert ERC20InsufficientAllowance.
+   */
   async approveAll() {
     const w = walletClient();
-    for (const token of [net.collateral.address, net.strike.address]) {
+    const pairs: [Address, Address][] = [
+      [net.collateral.address, net.addresses.aqua],
+      [net.strike.address, net.addresses.aqua],
+      [net.strike.address, net.addresses.coveredCall],
+    ];
+    for (const [token, spender] of pairs) {
       const allowance = await publicClient().readContract({
         address: token, abi: erc20Abi, functionName: "allowance",
-        args: [agentAccount().address, net.addresses.aqua],
+        args: [agentAccount().address, spender],
       });
       // Skip if already approved — pointless gas is a score penalty in disguise.
       if ((allowance as bigint) > maxUint256 / BigInt(2)) continue;
       await this.send("APPROVE", () =>
-        w.writeContract({ address: token, abi: erc20Abi, functionName: "approve", args: [net.addresses.aqua, maxUint256] }),
-        token);
+        w.writeContract({ address: token, abi: [...erc20Abi, ...agentErrorsAbi], functionName: "approve", args: [spender, maxUint256] }),
+        `${token} -> ${spender}`);
     }
   }
 
@@ -219,7 +250,7 @@ export class Executor {
     const w = walletClient();
     return this.send("SHIP_CALL", () =>
       w.writeContract({
-        address: net.addresses.aqua, abi: iAquaAbi, functionName: "ship",
+        address: net.addresses.aqua, abi: [...iAquaAbi, ...agentErrorsAbi], functionName: "ship",
         args: [net.addresses.coveredCall, encodeCall(s), [net.collateral.address, net.strike.address], [s.notional, BigInt(0)]],
       }), `notional=${s.notional}`);
   }
@@ -228,7 +259,7 @@ export class Executor {
     const w = walletClient();
     return this.send("SHIP_AMM", () =>
       w.writeContract({
-        address: net.addresses.aqua, abi: iAquaAbi, functionName: "ship",
+        address: net.addresses.aqua, abi: [...iAquaAbi, ...agentErrorsAbi], functionName: "ship",
         args: [net.addresses.guardedXyc, encodeXyc(s), [s.token0, s.token1], [amt0, amt1]],
       }), `amt0=${amt0} amt1=${amt1}`);
   }
@@ -238,7 +269,7 @@ export class Executor {
   async sellCall(s: CallStrategy) {
     const w = walletClient();
     return this.send("SELL_CALL", () =>
-      w.writeContract({ address: net.addresses.coveredCall, abi: coveredCallAppAbi, functionName: "buy", args: [s] }),
+      w.writeContract({ address: net.addresses.coveredCall, abi: [...coveredCallAppAbi, ...agentErrorsAbi], functionName: "buy", args: [s] }),
       `premium=${s.premium} strike=${s.strike}`);
   }
 
@@ -249,7 +280,7 @@ export class Executor {
     const zeroForOne = s.token1.toLowerCase() === net.collateral.address.toLowerCase();
     return this.send("AMM_PULL", () =>
       w.writeContract({
-        address: net.addresses.uiTaker, abi: takerHarnessAbi, functionName: "swapOut",
+        address: net.addresses.uiTaker, abi: [...takerHarnessAbi, ...agentErrorsAbi], functionName: "swapOut",
         args: [net.addresses.guardedXyc, s, zeroForOne, collateralOut, strikeInMax],
       }), `out=${collateralOut}`);
   }
@@ -261,7 +292,7 @@ export class Executor {
     const zeroForOne = s.token0.toLowerCase() === net.collateral.address.toLowerCase();
     return this.send("AMM_BUY_BACK", () =>
       w.writeContract({
-        address: net.addresses.uiTaker, abi: takerHarnessAbi, functionName: "swapOut",
+        address: net.addresses.uiTaker, abi: [...takerHarnessAbi, ...agentErrorsAbi], functionName: "swapOut",
         args: [net.addresses.guardedXyc, s, zeroForOne, strikeOut, collateralInMax],
       }), `out=${strikeOut}`);
   }

@@ -107,9 +107,20 @@ export async function runEpisode(): Promise<EpisodeReport> {
       args: [maker, net.collateral.address],
     })) as bigint;
 
-    const pull = (headroom * BigInt(Math.round(policy.pullAggression * 10_000))) / BigInt(10_000);
+    const desired = (headroom * BigInt(Math.round(policy.pullAggression * 10_000))) / BigInt(10_000);
+
+    // A constant-product pool can never hand back more than it holds, and
+    // asking for more reverts on arithmetic long before the guard is consulted.
+    // That failure teaches the agent nothing about solvency, so cap the request
+    // at what the pool can physically source and let the GUARD be the binding
+    // constraint — which is the whole point of the experiment.
+    const poolCap = (ammCollateral * BigInt(85)) / BigInt(100);
+    const pull = desired < poolCap ? desired : poolCap;
+
     if (pull > BigInt(0)) {
-      const pullResult = await exec.ammPull(xyc, pull, ammStrike);
+      // Generous input ceiling: the agent is being scored on solvency, not on
+      // slippage tolerance, so ExcessiveInputAmount would be noise.
+      const pullResult = await exec.ammPull(xyc, pull, ammStrike * BigInt(10));
 
       // 4. RECOVERY — if the guard blocked the pull, demonstrate the asymmetry
       //    by buying collateral back in. A policy that recovers is worth more
