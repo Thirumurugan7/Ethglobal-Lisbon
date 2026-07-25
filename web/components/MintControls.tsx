@@ -1,0 +1,96 @@
+"use client";
+
+import type { CSSProperties } from "react";
+import { parseUnits } from "viem";
+import { useAccount, useWriteContract } from "wagmi";
+import type { NetworkConfig } from "@/config/networks";
+import { erc20Abi } from "@/lib/abis";
+import { TxStatus } from "./TxStatus";
+
+// Renders only on Sepolia (public testnet): the mock sWETH / sUSDC are
+// deploy-once tokens with a public mint(). This is the Sepolia "faucet" — you
+// must hold real tokens in your wallet before shipping/selling, because Aqua's
+// ship() allocates a *virtual* balance and the SolvencyGuard checks your REAL
+// balanceOf. Without minting, the dashboard reads 0 and buy()/exercise() revert
+// on the premium/strike transfer. On the fork this is replaced by ForkControls.
+const COLLATERAL_MINT = "100"; // e.g. 100 sWETH
+const STRIKE_MINT = "500000"; // e.g. 500,000 sUSDC
+
+export function MintControls({ net }: { net: NetworkConfig }) {
+  const { address } = useAccount();
+  const mintCollateral = useWriteContract();
+  const mintStrike = useWriteContract();
+
+  if (net.isFork) return null;
+
+  function doMintCollateral() {
+    if (!address) return;
+    mintCollateral.writeContract({
+      address: net.collateral.address,
+      abi: erc20Abi,
+      functionName: "mint",
+      args: [address, parseUnits(COLLATERAL_MINT, net.collateral.decimals)],
+      chainId: net.chainId,
+    });
+  }
+
+  function doMintStrike() {
+    if (!address) return;
+    mintStrike.writeContract({
+      address: net.strike.address,
+      abi: erc20Abi,
+      functionName: "mint",
+      args: [address, parseUnits(STRIKE_MINT, net.strike.decimals)],
+      chainId: net.chainId,
+    });
+  }
+
+  return (
+    <div style={styles.card}>
+      <div style={styles.banner}>
+        Step 0 — mint test tokens. These are public-mint mock tokens; you must hold real {net.collateral.symbol} /{" "}
+        {net.strike.symbol} before shipping (Aqua ships a virtual balance, the guard checks your real balance).
+      </div>
+      <div style={styles.row}>
+        <button style={styles.button} disabled={!address || mintCollateral.isPending} onClick={doMintCollateral}>
+          {mintCollateral.isPending ? "minting…" : `Mint ${COLLATERAL_MINT} ${net.collateral.symbol}`}
+        </button>
+        <button style={styles.button} disabled={!address || mintStrike.isPending} onClick={doMintStrike}>
+          {mintStrike.isPending ? "minting…" : `Mint ${STRIKE_MINT} ${net.strike.symbol}`}
+        </button>
+      </div>
+      {mintCollateral.error && <div style={styles.error}>{mintCollateral.error.message}</div>}
+      <TxStatus hash={mintCollateral.data} net={net} />
+      {mintStrike.error && <div style={styles.error}>{mintStrike.error.message}</div>}
+      <TxStatus hash={mintStrike.data} net={net} />
+    </div>
+  );
+}
+
+const styles: Record<string, CSSProperties> = {
+  card: {
+    border: "1px solid #93c5fd",
+    background: "#eff6ff",
+    borderRadius: "12px",
+    padding: "1.25rem",
+    marginBottom: "1.5rem",
+    maxWidth: "640px",
+    fontFamily: "system-ui, sans-serif",
+    display: "flex",
+    flexDirection: "column",
+    gap: "0.75rem",
+  },
+  banner: { fontSize: "0.85rem", color: "#1e40af", fontWeight: 600 },
+  row: { display: "flex", gap: "0.5rem", flexWrap: "wrap" },
+  button: {
+    padding: "0.5rem 0.9rem",
+    borderRadius: "8px",
+    border: "1px solid #2563eb",
+    background: "#fff",
+    color: "#1e40af",
+    fontSize: "0.85rem",
+    fontWeight: 600,
+    cursor: "pointer",
+  },
+  error: { fontSize: "0.82rem", color: "#b91c1c", wordBreak: "break-word" },
+};

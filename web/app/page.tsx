@@ -3,6 +3,7 @@
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { PositionDashboard } from "@/components/PositionDashboard";
 import { ForkControls } from "@/components/ForkControls";
+import { MintControls } from "@/components/MintControls";
 import { NetworkSwitcher } from "@/components/NetworkSwitcher";
 import { BuyOptionPanel } from "@/components/panels/BuyOptionPanel";
 import { ExercisePanel } from "@/components/panels/ExercisePanel";
@@ -32,6 +33,7 @@ export default function Home() {
         <NetworkSwitcher />
         <ConnectButton />
       </div>
+      <MintControls net={net} />
       <PositionDashboard network={net} />
 
       <h2 style={{ margin: "2.5rem 0 1rem 0", fontSize: "1.1rem" }}>Actions — {net.name}</h2>
