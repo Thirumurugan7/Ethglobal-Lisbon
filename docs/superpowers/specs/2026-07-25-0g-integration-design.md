@@ -40,6 +40,12 @@ that D "does not depend on it."
 - The older `@0glabs/0g-ts-sdk` and `@0glabs/0g-serving-broker` names **do not
   resolve** and must not be used.
 
+**Sepolia deployment, re-verified 2026-07-25.** All nine addresses in
+`web/config/networks.ts` return non-zero bytecode on Sepolia (aqua 5619, guard
+2968, coveredCall 4396, guardedXyc 3615, tokenizedCall 7994, swapRouter 19318,
+uiTaker 1711, sWETH/sUSDC 2051 each), and live `headroom()` / `totalReserved()`
+calls against the guard succeed. The read layer can target these directly.
+
 **Credentials in hand** — wallet `0x3ae7F2767111D8700F82122A373792B99d605749`
 holds **12.76 0G** on Galileo (clears the broker's 3 0G ledger minimum), and a
 testnet Router API key is live (HTTP 200).
@@ -159,13 +165,21 @@ erroring. Callers receive typed data or an exception, never a raw string.
 Tasks:
 
 - **`risk-manager`** — in: guard state, AMM reserves, expiry. Out:
-  `{ verdict, maxSafeAmmPull, distanceToRevert, reasoning }`.
+  `{ verdict: "SAFE"|"TIGHT"|"AT_RISK"|"BLOCKED", maxSafeAmmPull,
+  distanceToRevert, reasoning }`.
 - **`strategy-advisor`** — in: wallet balances, spot, headroom. Out:
   `{ notional, strike, premium, expiryDays, rationale }`, shaped to prefill
   `ShipPanel` / `SellCallPanel`.
 - **`revert-explainer`** — in: raw revert data, attempted action, guard state.
-  Out: `{ title, plainEnglish, whatToDoInstead }`. Extends the hand-written
-  handling in `web/components/panels/errors.ts`.
+  Out: `{ title, plainEnglish, remedy }` where
+  `remedy: { kind: "AMM_BUY_BACK"|"REDUCE_PULL"|"ADD_COLLATERAL"|
+  "RELEASE_RESERVATION"|"WAIT_FOR_EXPIRY"|"NONE", amount? }`. Extends the
+  hand-written handling in `web/components/panels/errors.ts`.
+
+**Every actionable field is a typed enum, never free text.** Prose fields
+(`reasoning`, `plainEnglish`, `rationale`) exist for humans and are never
+asserted on. Enums and numbers carry all testable meaning — this is what makes
+the invariant assertions below possible without string matching.
 
 ### Unresolved: does attestation verification work through the Router?
 
@@ -227,15 +241,31 @@ that passes tests. Every cassette carries provenance (`recordedAt`, real
 **Never assert on model prose.** Assertions are limited to:
 
 1. **Schema conformance** — parses and validates, every field present and typed.
-2. **Numeric invariants against on-chain truth** — `maxSafeAmmPull <= headroom`
-   read from the live guard, `notional <= walletBalance`, `expiryDays > 0`,
-   strike and premium positive and in sane ranges. **If the model claims a safe
-   pull larger than actual headroom, the test fails** — a real correctness check
-   on advice quality.
+2. **Contract-derived invariants against on-chain truth** (below).
 3. **Determinism** — `temperature: 0` and a fixed `seed` (both advertised by
    `qwen2.5-omni`) so live re-records are reproducible.
 
 Zero tests grep for words in reasoning strings.
+
+### The invariant set, each traceable to a line of the guard
+
+These are not heuristics. Each is a bound the contract itself enforces, so a
+model output violating one is provably wrong and **fails the suite**:
+
+| Invariant | Source |
+|---|---|
+| `maxSafeAmmPull <= headroom(maker, token)` | `headroom()` is `balance − reserved` (`SolvencyGuard.sol:41`) and `assertSolvent()` requires `balance >= reserved` post-callback (`:88`). A pull of X survives iff `X <= balance − reserved`. An equality bound, not a guess. |
+| advised `notional <= rawBalances(maker, app, hash, token)` and `<= balanceOf(maker)` | `reserve()` requires `amount <= shipped` (`:55`) |
+| if `reservationOf(maker, token, app, hash) > 0`, advisor must **not** recommend selling that same call again | `reserve()` reverts `ReservationExists` (`:50`) |
+| `totalReserved >= reservationOf(...)` for any single app/strategy | `_totalReserved` accumulates per-reservation (`:58`) |
+| after any advised action, `balanceOf >= totalReserved` still holds | `assertSolvent()` (`:88`) |
+| `expiryDays > 0`, expiry strictly in the future, `strike > 0`, `premium > 0` | strategy validity |
+| given a blocked-pull context, `remedy.kind ∈ {AMM_BUY_BACK, REDUCE_PULL, ADD_COLLATERAL}` and **never `NONE`** | the guard's asymmetry: a reservation blocks pulling collateral out but leaves buying it back open, so the leg can earn its way back into headroom. Advice that the position is dead is wrong. |
+| `headroom == 0` must never yield `verdict: "SAFE"` | definitional |
+
+The last two are the sharp ones: they test whether the model actually understood
+the mechanic that makes this project novel, using enum equality rather than
+prose inspection.
 
 **Four layers:**
 
