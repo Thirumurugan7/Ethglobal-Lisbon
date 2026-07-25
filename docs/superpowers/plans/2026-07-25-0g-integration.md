@@ -938,10 +938,10 @@ const DIR = "cassettes";
 const files = existsSync(DIR) ? readdirSync(DIR).filter((f) => f.endsWith(".json")) : [];
 
 describe("committed cassettes are real recordings", () => {
-  it("has at least one cassette once live recording has run", () => {
-    // Before the first live run this is legitimately empty; after Task 12 it must not be.
-    expect(Array.isArray(files)).toBe(true);
-  });
+  // NOTE: there is deliberately no "at least one cassette exists" test here.
+  // Before Task 12's live run the directory is legitimately empty, so such a
+  // test could only ever assert something vacuously true. The non-empty
+  // requirement is enforced in Task 12 Step 8, where it is actually true.
 
   for (const file of files) {
     describe(file, () => {
@@ -2920,15 +2920,29 @@ Expected: real provider address, real root hash, real tx hash, working explorer 
 
 - [ ] **Step 7: Add the round-trip acceptance test using the real root hash**
 
-Append to `zerog/test/e2e.test.ts`, substituting the root hash from Step 6:
+Add these to the **top-level imports** of `zerog/test/e2e.test.ts` (do not use
+inline dynamic `await import()` — repeating that preamble in each test is
+duplication a reviewer will rightly flag):
 
 ```ts
+import { createStorageClient } from "../src/storage/client.js";
+import { createTransport } from "../src/transport.js";
+```
+
+Then append, substituting the root hash printed by Step 6:
+
+```ts
+/**
+ * Recorded evidence, not a magic number: this is the real root hash returned by
+ * a live 0G Storage upload during Task 12 Step 6. It is hardcoded on purpose —
+ * the test's whole job is to prove THIS specific committed hash is retrievable
+ * from the network in a fresh process. Regenerate only by re-running the demo
+ * live and pasting the new hash.
+ */
 const RECORDED_ROOT_HASH = "<paste the rootHash printed by Step 6>";
 
 describe("acceptance: the data really is in 0G Storage", () => {
   it("fetches the committed root hash back in a fresh client and validates it", async () => {
-    const { createStorageClient } = await import("../src/storage/client.js");
-    const { createTransport } = await import("../src/transport.js");
     const client = createStorageClient(cfg, createTransport(cfg));
     const doc = await client.get(RECORDED_ROOT_HASH, "AdviceRecord");
     expect(doc.kind).toBe("AdviceRecord");
@@ -2943,7 +2957,9 @@ describe("acceptance: the data really is in 0G Storage", () => {
 cd zerog
 npm test                 # replay: all green, includes the round-trip via cassette
 npm run typecheck        # clean
-ls cassettes/*.json      # real recordings present
+# Cassettes must now be non-empty — this is the point at which that is true,
+# which is why Task 4's meta-test deliberately does not assert it.
+test "$(ls cassettes/*.json 2>/dev/null | wc -l)" -gt 0 && echo "cassettes present" || echo "NO CASSETTES — STOP"
 grep -rl "sk-" cassettes/ && echo "SECRET LEAK — STOP" || echo "no secrets in cassettes"
 ```
 
@@ -2956,16 +2972,19 @@ All four must pass. If `grep` finds anything, delete the cassettes, fix `redact`
 through real 0G Storage, so add a test that does. This closes the spec's
 "three storage document kinds" deliverable.
 
-Append to `zerog/test/e2e.test.ts`:
+Add to the **top-level imports** of `zerog/test/e2e.test.ts` (alongside the two
+added in Step 7 — all imports stay hoisted at the top of the file):
 
 ```ts
-import { envelope } from "../src/documents.js";
-import { DEMO_STRATEGY } from "../src/documents.js";
+import { DEMO_STRATEGY, envelope } from "../src/documents.js";
+import { createChainReader } from "../src/chain/sepolia.js";
+```
 
+Then append:
+
+```ts
 describe("all three document kinds round-trip through 0G Storage", () => {
   it("stores and re-reads a StrategyManifest", async () => {
-    const { createStorageClient } = await import("../src/storage/client.js");
-    const { createTransport } = await import("../src/transport.js");
     const client = createStorageClient(cfg, createTransport(cfg));
 
     const doc = envelope("StrategyManifest", 11155111, MAKER, DEMO_STRATEGY);
@@ -2976,9 +2995,6 @@ describe("all three document kinds round-trip through 0G Storage", () => {
   }, 180_000);
 
   it("stores and re-reads a HeadroomSeries built from real chain state", async () => {
-    const { createStorageClient } = await import("../src/storage/client.js");
-    const { createTransport } = await import("../src/transport.js");
-    const { createChainReader } = await import("../src/chain/sepolia.js");
     const client = createStorageClient(cfg, createTransport(cfg));
 
     const s = await createChainReader(cfg).readGuardState(MAKER);
