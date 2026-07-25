@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties, type ReactNode } from "react";
+import Link from "next/link";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { PositionDashboard } from "@/components/PositionDashboard";
 import { ForkControls } from "@/components/ForkControls";
@@ -67,13 +68,13 @@ export default function Home() {
   return (
     <>
       <header style={s.appbar}>
-        <div style={s.brand}>
+        <Link href="/" style={{ ...s.brand, textDecoration: "none", color: "inherit" }}>
           <span style={s.logo}>◇</span>
           <div>
             <div style={s.brandName}>Aqua Studio</div>
-            <div style={s.brandSub}>Shared-collateral strategies</div>
+            <div style={s.brandSub}>← back to home</div>
           </div>
-        </div>
+        </Link>
         <div style={s.headerRight}>
           <NetworkSwitcher />
           <ConnectButton showBalance={false} chainStatus="icon" accountStatus="address" />
