@@ -1,73 +1,77 @@
 :root {
-  /* surfaces */
-  --bg: #f5f6fb;
+  /* surfaces — cool light */
+  --bg: #eef4f8;
   --surface: #ffffff;
-  --surface-2: #f7f8fc;
-  --border: #e7e9f0;
-  --border-strong: #d6dae4;
+  --surface-2: #f1f6fa;
+  --border: #dde7ee;
+  --border-strong: #c6d4de;
 
-  /* text */
-  --text: #171a23;
-  --muted: #5b6270;
-  --faint: #949bab;
+  --text: #0c1a24;
+  --muted: #51677a;
+  --faint: #8598a8;
 
-  /* brand */
-  --accent: #4f46e5;
-  --accent-2: #7c3aed;
+  /* Aqua brand: teal → sky → indigo */
+  --accent: #0d9488;
+  --accent-2: #0284c7;
+  --accent-3: #6366f1;
   --accent-contrast: #ffffff;
-  --accent-soft: rgba(79, 70, 229, 0.1);
+  --accent-soft: rgba(13, 148, 136, 0.1);
+  --grad: linear-gradient(120deg, #14b8a6 0%, #0ea5e9 52%, #6366f1 105%);
+  --grad-text: linear-gradient(115deg, #0d9488 5%, #0284c7 50%, #6366f1 100%);
 
-  /* semantic */
   --danger: #c62828;
   --danger-bg: #fdf1f1;
   --danger-border: #f6c9c9;
-  --success: #17803d;
-  --success-bg: #eff9f1;
-  --success-border: #b7e6c4;
+  --success: #0f9d58;
+  --success-bg: #ecf9f1;
+  --success-border: #b3e6c7;
   --warn: #a65b0b;
   --warn-bg: #fdf7ea;
   --warn-border: #f3d79a;
-  --info: #3730a3;
-  --info-bg: #eef1fe;
-  --info-border: #c9d0f8;
+  --info: #0369a1;
+  --info-bg: #eaf6fd;
+  --info-border: #bfe3f7;
 
-  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
-  --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 6px 20px rgba(16, 24, 40, 0.07);
+  --shadow-sm: 0 1px 2px rgba(12, 26, 36, 0.06);
+  --shadow: 0 2px 6px rgba(12, 26, 36, 0.05), 0 12px 34px rgba(12, 26, 36, 0.08);
   --radius: 14px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0a0c11;
-    --surface: #151822;
-    --surface-2: #1b1f2b;
-    --border: #262b38;
-    --border-strong: #343b4b;
+    --bg: #070b13;
+    --surface: #0e1521;
+    --surface-2: #131c2b;
+    --border: #1e2938;
+    --border-strong: #2c3a4d;
 
-    --text: #e8eaf0;
-    --muted: #a2a9b7;
-    --faint: #6b7280;
+    --text: #e7eef7;
+    --muted: #93a4ba;
+    --faint: #5b6d84;
 
-    --accent: #7c85ff;
-    --accent-2: #a78bfa;
-    --accent-contrast: #0a0c11;
-    --accent-soft: rgba(124, 133, 255, 0.14);
+    --accent: #2dd4bf;
+    --accent-2: #38bdf8;
+    --accent-3: #818cf8;
+    --accent-contrast: #04141a;
+    --accent-soft: rgba(45, 212, 191, 0.13);
+    --grad: linear-gradient(120deg, #2dd4bf 0%, #38bdf8 52%, #818cf8 108%);
+    --grad-text: linear-gradient(115deg, #5eead4 5%, #7dd3fc 48%, #a5b4fc 100%);
 
     --danger: #f28b82;
-    --danger-bg: #241315;
-    --danger-border: #4a2224;
-    --success: #6ee7a0;
-    --success-bg: #10241a;
-    --success-border: #1f4030;
+    --danger-bg: #251316;
+    --danger-border: #4c2226;
+    --success: #5eead4;
+    --success-bg: #0d2420;
+    --success-border: #1d403a;
     --warn: #fbbf4d;
     --warn-bg: #271f11;
     --warn-border: #453619;
-    --info: #b3bcff;
-    --info-bg: #161a2e;
-    --info-border: #2d3560;
+    --info: #7dd3fc;
+    --info-bg: #0c1c2b;
+    --info-border: #1d3a52;
 
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.4);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+    --shadow: 0 2px 8px rgba(0, 0, 0, 0.4), 0 16px 40px rgba(0, 0, 0, 0.45);
   }
   html {
     color-scheme: dark;
@@ -82,6 +86,7 @@
 
 html {
   height: 100%;
+  scroll-behavior: smooth;
 }
 
 html,
@@ -93,27 +98,17 @@ body {
 body {
   min-height: 100%;
   color: var(--text);
-  background:
-    radial-gradient(900px 480px at 88% -8%, var(--accent-soft), transparent 60%),
-    radial-gradient(1100px 520px at -5% -5%, var(--accent-soft), transparent 55%),
-    var(--bg);
-  background-attachment: fixed;
+  background: var(--bg);
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   line-height: 1.5;
 }
 
-h1 {
-  font-size: 1.9rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-}
-
+h1,
 h2,
 h3 {
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 a {
@@ -124,16 +119,16 @@ a:hover {
   text-decoration: underline;
 }
 
-/* Interactive polish applied via properties the inline styles don't set,
-   so buttons/inputs keep their inline colors but gain motion + focus rings. */
 button {
+  font-family: inherit;
   transition:
     filter 0.15s ease,
-    transform 0.06s ease,
-    box-shadow 0.15s ease;
+    transform 0.08s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
 }
 button:not(:disabled):hover {
-  filter: brightness(1.06);
+  filter: brightness(1.07);
 }
 button:not(:disabled):active {
   transform: translateY(1px);
@@ -165,16 +160,82 @@ summary::after {
   transition: transform 0.15s ease;
 }
 details[open] summary::after {
-  transform: rotate(90deg);
   display: inline-block;
+  transform: rotate(90deg);
 }
 
 ::selection {
   background: var(--accent-soft);
 }
 
+/* ---------- scroll reveal (JS toggles .is-in) ---------- */
+.reveal {
+  opacity: 0;
+  transform: translateY(26px);
+  transition:
+    opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  will-change: opacity, transform;
+}
+.reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* ---------- keyframes ---------- */
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+@keyframes floatY {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+@keyframes auroraShift {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(3%, -2%, 0) rotate(6deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+@keyframes gradPan {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+@keyframes pulseRing {
+  0% {
+    box-shadow: 0 0 0 0 var(--accent-soft);
+  }
+  70% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+@keyframes growWidth {
+  from {
+    width: 0;
   }
 }

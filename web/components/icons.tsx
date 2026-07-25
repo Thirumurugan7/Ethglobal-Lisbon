@@ -1,0 +1,83 @@
+import type { CSSProperties } from "react";
+
+const AQUA = ["#14b8a6", "#0ea5e9", "#6366f1"] as const;
+
+function Grad({ id }: { id: string }) {
+  return (
+    <linearGradient id={id} x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stopColor={AQUA[0]} />
+      <stop offset="0.55" stopColor={AQUA[1]} />
+      <stop offset="1" stopColor={AQUA[2]} />
+    </linearGradient>
+  );
+}
+
+/** Aqua droplet brand mark (filled gradient). */
+export function Logo({ size = 26, style }: { size?: number; style?: CSSProperties }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={style} aria-hidden>
+      <defs>
+        <Grad id="logoGrad" />
+      </defs>
+      <path
+        d="M12 2.5c3.6 4.8 6 8.1 6 11.1a6 6 0 0 1-12 0c0-3 2.4-6.3 6-11.1Z"
+        fill="url(#logoGrad)"
+      />
+      <path d="M9.2 14.4a2.9 2.9 0 0 0 2.4 3" stroke="rgba(255,255,255,0.8)" strokeWidth="1.3" strokeLinecap="round" fill="none" />
+    </svg>
+  );
+}
+
+const base = { fill: "none", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+
+/** Covered call — a shield (covered) with an up arrow (call). */
+export function IconCall({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+      <defs>
+        <Grad id="gCall" />
+      </defs>
+      <path d="M12 3.2 19 6v5.2c0 4.2-2.9 7.3-7 8.4-4.1-1.1-7-4.2-7-8.4V6l7-2.8Z" stroke="url(#gCall)" {...base} />
+      <path d="M12 15.2V9.4m-2.4 2.4L12 9.2l2.4 2.6" stroke="url(#gCall)" {...base} />
+    </svg>
+  );
+}
+
+/** Guarded AMM — a two-way swap. */
+export function IconAmm({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+      <defs>
+        <Grad id="gAmm" />
+      </defs>
+      <path d="M4.5 9h11m0 0-3-3m3 3-3 3" stroke="url(#gAmm)" {...base} />
+      <path d="M19.5 15h-11m0 0 3-3m-3 3 3 3" stroke="url(#gAmm)" {...base} />
+    </svg>
+  );
+}
+
+/** Tokenized option — a coin with a gem inside. */
+export function IconToken({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+      <defs>
+        <Grad id="gTok" />
+      </defs>
+      <circle cx="12" cy="12" r="8.4" stroke="url(#gTok)" {...base} />
+      <path d="M12 7.4 15 12l-3 4.6L9 12l3-4.6Z" stroke="url(#gTok)" {...base} />
+    </svg>
+  );
+}
+
+/** Small shield glyph for the guard sections. */
+export function IconShield({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+      <defs>
+        <Grad id="gShield" />
+      </defs>
+      <path d="M12 3.2 19 6v5.2c0 4.2-2.9 7.3-7 8.4-4.1-1.1-7-4.2-7-8.4V6l7-2.8Z" stroke="url(#gShield)" {...base} />
+      <path d="m9.2 12 2 2 3.6-3.8" stroke="url(#gShield)" {...base} />
+    </svg>
+  );
+}

@@ -3,6 +3,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
+import { Logo } from "@/components/icons";
 import { PositionDashboard } from "@/components/PositionDashboard";
 import { ForkControls } from "@/components/ForkControls";
 import { MintControls } from "@/components/MintControls";
@@ -69,7 +70,7 @@ export default function Home() {
     <>
       <header style={s.appbar}>
         <Link href="/" style={{ ...s.brand, textDecoration: "none", color: "inherit" }}>
-          <span style={s.logo}>◇</span>
+          <Logo size={28} />
           <div>
             <div style={s.brandName}>Aqua Studio</div>
             <div style={s.brandSub}>← back to home</div>

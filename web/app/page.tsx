@@ -1,21 +1,24 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import styles from "./landing.module.css";
+import { Reveal } from "@/components/Reveal";
+import { Logo, IconCall, IconAmm, IconToken, IconShield } from "@/components/icons";
 
 const ETHERSCAN = "https://sepolia.etherscan.io/tx/";
 
-const FEATURES = [
+const FEATURES: { icon: ReactNode; title: string; text: string }[] = [
   {
-    icon: "📝",
+    icon: <IconCall />,
     title: "Covered Call",
     text: "Write an option against collateral that never leaves your wallet. Collect the premium; the coins stay yours until the buyer exercises.",
   },
   {
-    icon: "🔁",
+    icon: <IconAmm />,
     title: "Guarded AMM",
     text: "Run a swap pool on the very same coins and earn the spread — while the SolvencyGuard makes sure you can never over-withdraw.",
   },
   {
-    icon: "🎟️",
+    icon: <IconToken />,
     title: "Tokenized Option",
     text: "Mint the option as a fungible ERC-20 that anyone can hold, resell on a SwapVM market, or redeem — settled through Aqua.",
   },
@@ -33,7 +36,7 @@ export default function Landing() {
     <div className={styles.page}>
       <nav className={styles.nav}>
         <div className={styles.brand}>
-          <span className={styles.logo}>◇</span> Aqua Studio
+          <Logo size={26} /> Aqua Studio
         </div>
         <div className={styles.navRight}>
           <a className={styles.navLink} href="#strategies">Strategies</a>
@@ -47,9 +50,8 @@ export default function Landing() {
 
       {/* ---------- hero ---------- */}
       <header className={styles.hero}>
-        <div className={styles.heroGlow} />
         <div className={styles.heroInner}>
-          <div>
+          <Reveal>
             <span className={styles.eyebrow}>
               <span className={styles.dot} /> Built on Aqua + SwapVM
             </span>
@@ -84,10 +86,10 @@ export default function Landing() {
                 <span className={styles.heroStatLabel}>on-chain, guard-enforced</span>
               </div>
             </div>
-          </div>
+          </Reveal>
 
           {/* mock position card */}
-          <div className={styles.visual}>
+          <Reveal delay={120} className={styles.visual}>
             <div className={styles.mockCard}>
               <div className={styles.mockHead}>
                 <span className={styles.mockTitle}>
@@ -126,33 +128,35 @@ export default function Landing() {
               <span className={styles.chipDot} style={{ background: "var(--accent)" }} /> Covered Call
             </div>
             <div className={`${styles.chip} ${styles.chipB}`}>
-              <span className={styles.chipDot} style={{ background: "#22d3ee" }} /> Guarded AMM
+              <span className={styles.chipDot} style={{ background: "var(--accent-2)" }} /> Guarded AMM
             </div>
-          </div>
+          </Reveal>
         </div>
       </header>
 
       {/* ---------- strategies ---------- */}
       <section id="strategies" className={styles.section}>
-        <span className={styles.kicker}>Three strategies</span>
-        <h2 className={styles.h2}>Put the same coins to work, three ways</h2>
-        <p className={styles.lede}>
-          Each runs independently — or stack them on one balance and let the guard keep you solvent across all of them.
-        </p>
+        <Reveal>
+          <span className={styles.kicker}>Three strategies</span>
+          <h2 className={styles.h2}>Put the same coins to work, three ways</h2>
+          <p className={styles.lede}>
+            Each runs independently — or stack them on one balance and let the guard keep you solvent across all of them.
+          </p>
+        </Reveal>
         <div className={styles.features}>
-          {FEATURES.map((f) => (
-            <div key={f.title} className={styles.feature}>
+          {FEATURES.map((f, i) => (
+            <Reveal key={f.title} delay={i * 110} className={styles.feature}>
               <div className={styles.featureIcon}>{f.icon}</div>
               <div className={styles.featureTitle}>{f.title}</div>
               <div className={styles.featureText}>{f.text}</div>
-            </div>
+            </Reveal>
           ))}
         </div>
       </section>
 
       {/* ---------- the guard ---------- */}
       <section id="guard" className={styles.section}>
-        <div className={styles.guard}>
+        <Reveal className={styles.guard}>
           <div>
             <span className={styles.kicker}>The SolvencyGuard</span>
             <h2 className={styles.h2}>AI proposes. The guard disposes.</h2>
@@ -162,32 +166,38 @@ export default function Landing() {
               promise. Trade freely up to your headroom; cross it and it stops you cold.
             </p>
           </div>
-          <div>
-            <div className={styles.guardOkCard}>✓ Pull within headroom — allowed</div>
+          <div className={styles.guardCards}>
+            <div className={styles.guardOkCard}>
+              <IconShield size={18} /> Pull within headroom — allowed
+            </div>
             <div className={styles.guardBlockCard}>
-              🛡 Over-pull → <span className={styles.mono}>InsufficientHeadroom</span> — blocked, as designed
+              <IconShield size={18} /> Over-pull → <span className={styles.mono}>InsufficientHeadroom</span> — blocked
             </div>
           </div>
-        </div>
+        </Reveal>
       </section>
 
       {/* ---------- proof ---------- */}
       <section id="proof" className={styles.section}>
-        <span className={styles.kicker}>Proven on-chain</span>
-        <h2 className={styles.h2}>Not a mockup — real Sepolia transactions</h2>
-        <p className={styles.lede}>Every step of the story is live on-chain. Open the transactions yourself.</p>
+        <Reveal>
+          <span className={styles.kicker}>Proven on-chain</span>
+          <h2 className={styles.h2}>Not a mockup — real Sepolia transactions</h2>
+          <p className={styles.lede}>Every step of the story is live on-chain. Open the transactions yourself.</p>
+        </Reveal>
         <div className={styles.proof}>
-          {PROOF.map((p) => (
-            <a key={p.tx} className={styles.proofLink} href={`${ETHERSCAN}${p.tx}`} target="_blank" rel="noreferrer">
-              <span className={styles.proofLabel}>{p.label}</span>
-              <span className={styles.proofSub}>{p.sub} ↗</span>
-            </a>
+          {PROOF.map((p, i) => (
+            <Reveal key={p.tx} delay={i * 90}>
+              <a className={styles.proofLink} href={`${ETHERSCAN}${p.tx}`} target="_blank" rel="noreferrer">
+                <span className={styles.proofLabel}>{p.label}</span>
+                <span className={styles.proofSub}>{p.sub} ↗</span>
+              </a>
+            </Reveal>
           ))}
         </div>
       </section>
 
       {/* ---------- cta band ---------- */}
-      <section className={styles.ctaBand}>
+      <Reveal className={styles.ctaBand} as="section">
         <h2 className={styles.ctaTitle}>Try the shared-collateral studio</h2>
         <p className={styles.ctaSub}>
           Connect a wallet, mint test tokens, and walk every strategy — including the guard blocking an over-pull, live.
@@ -195,7 +205,7 @@ export default function Landing() {
         <Link href="/studio" className={styles.btnPrimary}>
           Launch App →
         </Link>
-      </section>
+      </Reveal>
 
       <footer className={styles.footer}>
         Aqua Studio · shared-collateral options + AMM on Aqua &amp; SwapVM · built for ETHGlobal
