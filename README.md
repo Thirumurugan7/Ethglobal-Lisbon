@@ -164,6 +164,38 @@ cast send <demo> "tryOverPull()"        --rpc-url <sepolia> --private-key <key> 
 cast send <demo> "exercise()"           --rpc-url <sepolia> --private-key <key>
 ```
 
+## Yield-bearing collateral (Aave)
+
+The two legs above — a sold covered call and an AMM leg — share one wallet
+balance. Nothing in this repo requires that balance to be plain WETH. Ship
+`aEthWETH` (Aave v3's interest-bearing WETH receipt token) instead, and the
+same collateral keeps earning Aave supply yield the entire time it is backing
+both positions. `SolvencyGuard.headroom()` is `balanceOf(maker) - reserved`,
+read live on every call — so as the aToken's `balanceOf` rises with accrued
+interest, the AMM's tradeable headroom rises with it, automatically, with no
+code path that even knows Aave exists.
+
+`test/yield/YieldDemo.t.sol` runs this end to end on a **mainnet fork against
+the real, deployed Aave v3 pool and the real `aEthWETH` token** (not a mock):
+the maker supplies 10 WETH to Aave, ships 6 aWETH to a sold call and 10 aWETH
++ 40k USDC to the AMM leg (16 virtual aWETH against ~10 real), sells the call
+for 300 USDC, warps 90 days, and prints the real accrued yield — on one
+observed run, `aEthWETH` balance and guard headroom both grew by
+**~0.037 aWETH** — before the AMM trades into that new headroom and the buyer
+still exercises for the full `26,400 USDC` (6 aWETH × 4400 strike). All three
+income streams — Aave yield, option premium, AMM fees — land on the same
+balance.
+
+**No contract in `src/` changed for this.** `SolvencyGuard`, `CoveredCallApp`,
+and `GuardedXYCApp` never hardcode a token address; they call `balanceOf` on
+whatever ERC20 the maker shipped. Swapping WETH for `aEthWETH` is a test-side
+change only — the token-agnostic design is what makes yield-bearing
+collateral work for free.
+
+```bash
+source .env && forge test --match-contract YieldDemo -vv
+```
+
 ## Notes on Aqua
 
 Four behaviors found by reading the source, each pinned by a test: three by
