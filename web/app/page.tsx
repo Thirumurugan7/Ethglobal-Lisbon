@@ -33,7 +33,7 @@ export default function Home() {
   return (
     <main style={{ padding: "3rem", fontFamily: "system-ui, sans-serif", maxWidth: "1240px" }}>
       <h1>Aqua Shared-Collateral Studio</h1>
-      <p style={{ color: "#555", maxWidth: "720px" }}>
+      <p style={{ color: "var(--muted)", maxWidth: "720px", marginTop: "0.6rem", fontSize: "0.98rem" }}>
         One pool of collateral, staying in your wallet, backs several strategies at once — a covered call, an AMM, a
         tokenized option — with a SolvencyGuard that makes over-commitment impossible. Three independent flows below;
         the headline is running two of them on the <em>same</em> coins.
@@ -96,38 +96,38 @@ const styles: Record<string, CSSProperties> = {
     margin: "1.5rem 0 2rem 0",
   },
   flow: {
-    border: "1px solid #e5e7eb",
-    borderRadius: "14px",
-    padding: "1.25rem 1.5rem 1.5rem",
-    margin: "2rem 0",
-    background: "#fafafa",
+    border: "1px solid var(--border)",
+    borderRadius: "18px",
+    padding: "1.4rem 1.6rem 1.6rem",
+    margin: "1.75rem 0",
+    background: "var(--surface-2)",
   },
-  flowHead: { display: "flex", alignItems: "baseline", gap: "0.75rem", flexWrap: "wrap" },
+  flowHead: { display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" },
   tag: {
-    fontSize: "0.72rem",
+    fontSize: "0.68rem",
     fontWeight: 700,
-    letterSpacing: "0.06em",
+    letterSpacing: "0.07em",
     textTransform: "uppercase",
-    color: "#fff",
-    background: "#4338ca",
+    color: "var(--accent-contrast)",
+    background: "linear-gradient(135deg, var(--accent), var(--accent-2))",
     borderRadius: "999px",
-    padding: "0.2rem 0.6rem",
+    padding: "0.25rem 0.65rem",
   },
-  flowTitle: { fontSize: "1.15rem", margin: 0 },
-  blurb: { color: "#555", fontSize: "0.9rem", margin: "0.5rem 0 1.1rem", maxWidth: "760px" },
+  flowTitle: { fontSize: "1.15rem", margin: 0, fontWeight: 700 },
+  blurb: { color: "var(--muted)", fontSize: "0.9rem", margin: "0.6rem 0 1.2rem", maxWidth: "780px", lineHeight: 1.5 },
   grid: {
     display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))",
-    gap: "1.25rem",
+    gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+    gap: "1.1rem",
   },
   headline: {
-    border: "1px solid #c7d2fe",
-    background: "#eef2ff",
-    borderRadius: "14px",
-    padding: "1.1rem 1.4rem",
-    margin: "2rem 0",
-    color: "#3730a3",
+    border: "1px solid var(--info-border)",
+    background: "var(--info-bg)",
+    borderRadius: "16px",
+    padding: "1.15rem 1.45rem",
+    margin: "1.75rem 0",
+    color: "var(--info)",
     fontSize: "0.95rem",
-    lineHeight: 1.5,
+    lineHeight: 1.55,
   },
 };

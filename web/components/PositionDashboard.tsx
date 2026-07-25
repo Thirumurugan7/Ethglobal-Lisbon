@@ -87,7 +87,7 @@ export function PositionDashboard({ network }: { network: NetworkConfig }) {
   if (!enabled) {
     return (
       <div style={styles.card}>
-        <p style={{ margin: 0, color: "#666" }}>
+        <p style={{ margin: 0, color: "var(--muted)" }}>
           Connect a wallet to view your shared-collateral position on {network.name}.
         </p>
       </div>
@@ -122,7 +122,7 @@ export function PositionDashboard({ network }: { network: NetworkConfig }) {
         <div style={styles.barTrack}>
           <div style={{ ...styles.barFill, width: `${pct}%` }} />
         </div>
-        <div style={{ fontSize: "0.8rem", color: "#666", marginTop: "0.25rem" }}>
+        <div style={{ fontSize: "0.8rem", color: "var(--muted)", marginTop: "0.35rem" }}>
           {pct.toFixed(1)}% of shared collateral reserved
         </div>
       </div>
@@ -135,11 +135,11 @@ export function PositionDashboard({ network }: { network: NetworkConfig }) {
             value={fmt(optionSupply.data, optionDecimals.data ?? network.collateral.decimals)}
           />
         ) : (
-          <p style={{ margin: 0, color: "#888", fontSize: "0.9rem" }}>No option series minted yet for the demo strategy.</p>
+          <p style={{ margin: 0, color: "var(--faint)", fontSize: "0.9rem" }}>No option series minted yet for the demo strategy.</p>
         )}
       </div>
 
-      <div style={{ marginTop: "1rem", fontSize: "0.8rem", color: "#888" }}>
+      <div style={{ marginTop: "1rem", fontSize: "0.8rem", color: "var(--faint)" }}>
         Shipped to CoveredCall (demo strategy): {fmt(shipped.data ? shipped.data[0] : undefined, network.collateral.decimals)}{" "}
         {network.collateral.symbol}
       </div>
@@ -158,53 +158,58 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 const styles: Record<string, CSSProperties> = {
   card: {
-    border: "1px solid #e2e2e2",
-    borderRadius: "12px",
-    padding: "1.5rem",
-    maxWidth: "640px",
-    fontFamily: "system-ui, sans-serif",
+    border: "1px solid var(--border)",
+    borderRadius: "var(--radius)",
+    padding: "1.75rem",
+    background: "var(--surface)",
+    boxShadow: "var(--shadow)",
   },
   h2: {
-    margin: "0 0 1rem 0",
-    fontSize: "1.1rem",
+    margin: "0 0 1.25rem 0",
+    fontSize: "1.15rem",
+    fontWeight: 700,
   },
   h3: {
     margin: "0 0 0.5rem 0",
     fontSize: "0.95rem",
-    color: "#444",
+    color: "var(--muted)",
   },
   grid: {
     display: "grid",
-    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+    gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))",
     gap: "1rem",
   },
   statLabel: {
-    fontSize: "0.72rem",
-    color: "#888",
+    fontSize: "0.7rem",
+    color: "var(--faint)",
     textTransform: "uppercase",
-    letterSpacing: "0.03em",
+    letterSpacing: "0.05em",
+    fontWeight: 600,
   },
   statValue: {
-    fontSize: "1.1rem",
-    fontWeight: 600,
+    fontSize: "1.35rem",
+    fontWeight: 700,
+    marginTop: "0.15rem",
+    letterSpacing: "-0.01em",
   },
   barLabel: {
     display: "flex",
     justifyContent: "space-between",
     fontSize: "0.8rem",
-    color: "#444",
-    marginBottom: "0.35rem",
+    color: "var(--muted)",
+    marginBottom: "0.4rem",
   },
   barTrack: {
     width: "100%",
-    height: "14px",
+    height: "16px",
     borderRadius: "999px",
-    background: "#e5e5e5",
+    background: "var(--surface-2)",
+    border: "1px solid var(--border)",
     overflow: "hidden",
   },
   barFill: {
     height: "100%",
-    background: "linear-gradient(90deg, #2563eb, #7c3aed)",
+    background: "linear-gradient(90deg, var(--accent), var(--accent-2))",
     borderRadius: "999px",
     transition: "width 300ms ease",
   },

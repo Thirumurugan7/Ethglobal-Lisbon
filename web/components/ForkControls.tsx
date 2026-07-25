@@ -73,20 +73,18 @@ export function ForkControls({ net }: { net: NetworkConfig }) {
 
 const styles: Record<string, CSSProperties> = {
   card: {
-    border: "1px solid #fcd34d",
-    background: "#fffbeb",
-    borderRadius: "12px",
+    border: "1px solid var(--warn-border)",
+    background: "var(--warn-bg)",
+    borderRadius: "var(--radius)",
     padding: "1.25rem",
     marginTop: "2rem",
-    maxWidth: "640px",
-    fontFamily: "system-ui, sans-serif",
     display: "flex",
     flexDirection: "column",
     gap: "0.75rem",
   },
   banner: {
     fontSize: "0.85rem",
-    color: "#92400e",
+    color: "var(--warn)",
     fontWeight: 600,
   },
   row: {
@@ -94,21 +92,21 @@ const styles: Record<string, CSSProperties> = {
     gap: "0.5rem",
   },
   button: {
-    padding: "0.5rem 0.9rem",
-    borderRadius: "8px",
-    border: "1px solid #d97706",
-    background: "#fff",
-    color: "#92400e",
+    padding: "0.5rem 0.95rem",
+    borderRadius: "10px",
+    border: "1px solid var(--warn-border)",
+    background: "var(--surface)",
+    color: "var(--warn)",
     fontSize: "0.85rem",
     fontWeight: 600,
     cursor: "pointer",
   },
   ok: {
     fontSize: "0.82rem",
-    color: "#15803d",
+    color: "var(--success)",
   },
   error: {
     fontSize: "0.82rem",
-    color: "#b91c1c",
+    color: "var(--danger)",
   },
 };
