@@ -118,8 +118,8 @@ export function CoveredCallFlow({ net }: { net: NetworkConfig }) {
             </button>
           </div>
           {ship.error && <div className={s.errorBox}>{ship.error.message}</div>}
-          <TxStatus hash={approveColl.data} net={net} />
-          <TxStatus hash={ship.data} net={net} />
+          <TxStatus hash={approveColl.data} net={net} label={`Approve ${cSym}`} />
+          <TxStatus hash={ship.data} net={net} label="Ship collateral" />
         </div>
       ) : viewing === 1 ? (
         <div className={s.trade}>
@@ -151,8 +151,8 @@ export function CoveredCallFlow({ net }: { net: NetworkConfig }) {
             </button>
           </div>
           {buy.error && <div className={s.errorBox}>{buy.error.message}</div>}
-          <TxStatus hash={approveStrike.data} net={net} />
-          <TxStatus hash={buy.data} net={net} />
+          <TxStatus hash={approveStrike.data} net={net} label={`Approve ${sSym}`} />
+          <TxStatus hash={buy.data} net={net} label="Sell the call" />
         </div>
       ) : (
         <div className={s.trade}>
@@ -180,8 +180,8 @@ export function CoveredCallFlow({ net }: { net: NetworkConfig }) {
             </button>
           </div>
           {exercise.error && <div className={s.errorBox}>{exercise.error.message}</div>}
-          <TxStatus hash={approveStrike.data} net={net} />
-          <TxStatus hash={exercise.data} net={net} />
+          <TxStatus hash={approveStrike.data} net={net} label={`Approve ${sSym}`} />
+          <TxStatus hash={exercise.data} net={net} label="Exercise the call" />
         </div>
       )}
 

@@ -129,7 +129,7 @@ export function TokenizedFlow({ net }: { net: NetworkConfig }) {
             </button>
           </div>
           {ship.error && <div className={s.errorBox}>{ship.error.message}</div>}
-          <TxStatus hash={ship.data} net={net} />
+          <TxStatus hash={ship.data} net={net} label="Ship collateral" />
         </div>
       ) : viewing === 1 ? (
         <div className={s.trade}>
@@ -158,8 +158,8 @@ export function TokenizedFlow({ net }: { net: NetworkConfig }) {
             </button>
           </div>
           {mint.error && <div className={s.errorBox}>{mint.error.message}</div>}
-          <TxStatus hash={approveStrike.data} net={net} />
-          <TxStatus hash={mint.data} net={net} />
+          <TxStatus hash={approveStrike.data} net={net} label={`Approve ${sSym}`} />
+          <TxStatus hash={mint.data} net={net} label="Mint option token" />
         </div>
       ) : (
         <div className={s.trade}>
@@ -188,8 +188,8 @@ export function TokenizedFlow({ net }: { net: NetworkConfig }) {
             </button>
           </div>
           {redeem.error && <div className={s.errorBox}>{redeem.error.message}</div>}
-          <TxStatus hash={approveStrike.data} net={net} />
-          <TxStatus hash={redeem.data} net={net} />
+          <TxStatus hash={approveStrike.data} net={net} label={`Approve ${sSym}`} />
+          <TxStatus hash={redeem.data} net={net} label="Redeem option" />
         </div>
       )}
 

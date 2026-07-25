@@ -84,9 +84,9 @@ export function MintControls({ net }: { net: NetworkConfig }) {
           </button>
         </div>
         {mintCollateral.error && <div style={styles.error}>{mintCollateral.error.message}</div>}
-        <TxStatus hash={mintCollateral.data} net={net} />
+        <TxStatus hash={mintCollateral.data} net={net} label={`Mint ${net.collateral.symbol}`} />
         {mintStrike.error && <div style={styles.error}>{mintStrike.error.message}</div>}
-        <TxStatus hash={mintStrike.data} net={net} />
+        <TxStatus hash={mintStrike.data} net={net} label={`Mint ${net.strike.symbol}`} />
       </div>
 
       <div style={styles.group}>
@@ -104,9 +104,9 @@ export function MintControls({ net }: { net: NetworkConfig }) {
           </button>
         </div>
         {fundTakerC.error && <div style={styles.error}>{fundTakerC.error.message}</div>}
-        <TxStatus hash={fundTakerC.data} net={net} />
+        <TxStatus hash={fundTakerC.data} net={net} label="Fund taker collateral" />
         {fundTakerS.error && <div style={styles.error}>{fundTakerS.error.message}</div>}
-        <TxStatus hash={fundTakerS.data} net={net} />
+        <TxStatus hash={fundTakerS.data} net={net} label="Fund taker cash" />
       </div>
 
       <div style={styles.group}>

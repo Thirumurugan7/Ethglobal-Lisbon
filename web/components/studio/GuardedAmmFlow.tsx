@@ -120,7 +120,7 @@ export function GuardedAmmFlow({ net }: { net: NetworkConfig }) {
             </button>
           </div>
           {ship.error && <div className={s.errorBox}>{ship.error.message}</div>}
-          <TxStatus hash={ship.data} net={net} />
+          <TxStatus hash={ship.data} net={net} label="Provide AMM liquidity" />
         </div>
       ) : (
         <div className={s.trade}>
@@ -153,7 +153,7 @@ export function GuardedAmmFlow({ net }: { net: NetworkConfig }) {
             </div>
           )}
           {swap.error && !blocked && <div className={s.errorBox}>{formatError(swap.error)}</div>}
-          <TxStatus hash={swap.data} net={net} />
+          <TxStatus hash={swap.data} net={net} label="AMM swap" />
         </div>
       )}
 

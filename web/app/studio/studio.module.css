@@ -419,6 +419,66 @@
   color: var(--accent);
 }
 
+/* activity log */
+.activity {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  padding: 1rem 1.1rem;
+}
+.activityHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.7rem;
+}
+.activityTitle {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  font-weight: 700;
+}
+.activityCount {
+  font-size: 0.72rem;
+  color: var(--faint);
+}
+.activityRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+.activityLeft {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.activityDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.activityLabel {
+  font-weight: 600;
+}
+.activityHash {
+  color: var(--faint);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+}
+.activityLink {
+  color: var(--accent);
+  font-weight: 650;
+  white-space: nowrap;
+  font-size: 0.82rem;
+}
+
 /* setup */
 .setup {
   border: 1px solid var(--border);

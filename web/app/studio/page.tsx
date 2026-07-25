@@ -9,6 +9,7 @@ import { NetworkSwitcher } from "@/components/NetworkSwitcher";
 import { MintControls } from "@/components/MintControls";
 import { ForkControls } from "@/components/ForkControls";
 import { PositionBar } from "@/components/studio/ui";
+import { TxLogProvider, ActivityLog } from "@/components/studio/TxLog";
 import { CoveredCallFlow } from "@/components/studio/CoveredCallFlow";
 import { GuardedAmmFlow } from "@/components/studio/GuardedAmmFlow";
 import { TokenizedFlow } from "@/components/studio/TokenizedFlow";
@@ -46,6 +47,7 @@ export default function Studio() {
         </div>
       </header>
 
+      <TxLogProvider>
       <div className={s.container}>
         <PositionBar net={net} />
 
@@ -93,7 +95,10 @@ export default function Studio() {
             <ForkControls net={net} />
           </>
         )}
+
+        <ActivityLog net={net} />
       </div>
+      </TxLogProvider>
     </div>
   );
 }

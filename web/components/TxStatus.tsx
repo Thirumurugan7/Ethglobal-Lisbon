@@ -1,12 +1,25 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useEffect, type CSSProperties } from "react";
 import type { Hex } from "viem";
 import { useWaitForTransactionReceipt } from "wagmi";
 import type { NetworkConfig } from "@/config/networks";
+import { useTxLog } from "./studio/TxLog";
 
-export function TxStatus({ hash, net }: { hash?: Hex; net: NetworkConfig }) {
+export function TxStatus({ hash, net, label }: { hash?: Hex; net: NetworkConfig; label?: string }) {
   const receipt = useWaitForTransactionReceipt({ hash });
+  const { add, setStatus } = useTxLog();
+
+  // Record into the persistent activity log so the explorer link survives even
+  // after the step advances and this inline status unmounts.
+  useEffect(() => {
+    if (hash) add(hash, label ?? "Transaction");
+  }, [hash, label, add]);
+  useEffect(() => {
+    if (!hash) return;
+    if (receipt.isSuccess) setStatus(hash, "success");
+    else if (receipt.isError) setStatus(hash, "error");
+  }, [hash, receipt.isSuccess, receipt.isError, setStatus]);
 
   if (!hash) return null;
 
