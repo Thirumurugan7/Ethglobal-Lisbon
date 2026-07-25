@@ -1,20 +1,8 @@
 import styles from "../preview.module.css";
 import { PreviewSwitch, AppHeader } from "../chrome";
 
-function Tabs() {
-  return (
-    <div className={styles.tabs} style={{ margin: "0 auto" }}>
-      <button className={styles.tabActive}>
-        Covered Call<span className={styles.tabSub}>sell an option</span>
-      </button>
-      <button className={styles.tab}>
-        Guarded AMM<span className={styles.tabSub}>run a swap pool</span>
-      </button>
-      <button className={styles.tab}>
-        Tokenized<span className={styles.tabSub}>mint an ERC-20</span>
-      </button>
-    </div>
-  );
+function Coin({ glyph, alt }: { glyph: string; alt?: boolean }) {
+  return <span className={`${styles.coin} ${alt ? styles.coinAlt : ""}`}>{glyph}</span>;
 }
 
 export default function FocusedPreview() {
@@ -23,54 +11,77 @@ export default function FocusedPreview() {
       <PreviewSwitch active="/preview/focused" />
       <AppHeader />
 
-      <div className={styles.focused}>
-        <div className={styles.miniPos}>
-          <span className={styles.miniStat}>62% committed</span>
-          <span className={styles.miniTrack}>
-            <span className={styles.fill} />
-          </span>
-          <span className={styles.miniStat}>
-            Wallet <b>5.0</b> · Free <b>1.9</b>
-          </span>
+      <div className={styles.focus2}>
+        {/* strategy selector */}
+        <div className={styles.strategyBar}>
+          <button className={styles.sBtnOn}>Covered Call</button>
+          <button className={styles.sBtn}>Guarded AMM</button>
+          <button className={styles.sBtn}>Tokenized</button>
         </div>
 
-        <Tabs />
-
-        <div className={styles.focusCard}>
-          <div className={styles.focusTop}>
-            <div style={{ fontWeight: 750 }}>Covered Call</div>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-              <span style={{ fontSize: "0.78rem", color: "var(--muted)" }}>Step 2 of 3</span>
-              <span className={styles.dots}>
-                <span className={styles.dotOn} />
-                <span className={styles.dotOn} />
-                <span className={styles.dotOff} />
-              </span>
-            </div>
+        {/* stepper: Ship done, Sell active, Exercise to do */}
+        <div className={styles.stepper}>
+          <div className={styles.sNode}>
+            <div className={`${styles.sCircle} ${styles.sCircleDone}`}>✓</div>
+            <div className={styles.sName}>Ship</div>
           </div>
-          <div className={styles.focusBody}>
-            <div className={styles.rowBetween}>
-              <span className={styles.rowLabel}>Notional</span>
-              <span className={styles.rowVal}>1 sWETH</span>
-            </div>
-            <div className={styles.rowBetween}>
-              <span className={styles.rowLabel}>Strike</span>
-              <span className={styles.rowVal}>2000 sUSDC</span>
-            </div>
-            <div className={styles.rowBetween}>
-              <span className={styles.rowLabel}>Premium you collect</span>
-              <span className={styles.rowVal}>50 sUSDC</span>
-            </div>
-            <div style={{ height: 1, background: "var(--border)", margin: "0.3rem 0" }} />
-            <button className={styles.btnS}>Approve sUSDC</button>
-            <button className={styles.btnP} style={{ width: "100%" }}>
-              Sell the call
+          <div className={`${styles.sBar} ${styles.sBarDone}`} />
+          <div className={styles.sNode}>
+            <div className={`${styles.sCircle} ${styles.sCircleActive}`}>2</div>
+            <div className={`${styles.sName} ${styles.sNameActive}`}>Sell</div>
+          </div>
+          <div className={styles.sBar} />
+          <div className={styles.sNode}>
+            <div className={styles.sCircle}>3</div>
+            <div className={styles.sName}>Exercise</div>
+          </div>
+        </div>
+
+        {/* trade card */}
+        <div className={styles.trade}>
+          <div className={styles.tradeHead}>
+            <div className={styles.tradeTitle}>Sell the call</div>
+            <div className={styles.tradeSub}>Collect the premium now. The buyer may exercise any time before expiry.</div>
+          </div>
+
+          <div className={styles.line}>
+            <span className={styles.lineLabel}>You lock as collateral</span>
+            <span className={styles.pill}>
+              <Coin glyph="Ξ" /> 1 sWETH
+            </span>
+          </div>
+          <div className={styles.line}>
+            <span className={styles.lineLabel}>You collect now</span>
+            <span className={styles.pill}>
+              <Coin glyph="$" alt /> 50 sUSDC
+            </span>
+          </div>
+          <div className={styles.line}>
+            <span className={styles.lineLabel}>Strike (buyer pays to exercise)</span>
+            <span className={styles.pill}>2000 sUSDC</span>
+          </div>
+
+          <div className={styles.outcome}>
+            <span className={styles.outcomeArrow}>➜</span>
+            <span>
+              After this, your free collateral goes <span className={styles.strike}>1.9</span>{" "}
+              <span className={styles.grow}>0.9 sWETH</span>. The rest stays free for other strategies.
+            </span>
+          </div>
+
+          <div className={styles.actions2}>
+            <button className={styles.approveBtn}>
+              <span className={styles.approveNum}>1</span> Approve sUSDC
+            </button>
+            <button className={styles.primary2}>
+              <span className={styles.primaryNum}>2</span> Sell the call
             </button>
           </div>
         </div>
 
-        <div style={{ textAlign: "center", fontSize: "0.82rem", color: "var(--muted)" }}>
-          Prev: Ship collateral ✓ &nbsp;·&nbsp; Next: Exercise
+        <div className={styles.nav2}>
+          <button className={styles.navBtn}>‹ Back to Ship</button>
+          <button className={`${styles.navBtn} ${styles.navNext}`}>Next: Exercise ›</button>
         </div>
       </div>
     </div>
