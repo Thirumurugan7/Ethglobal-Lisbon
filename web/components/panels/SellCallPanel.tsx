@@ -11,7 +11,7 @@ import { formatError } from "./errors";
 import { panelStyles as styles } from "./styles";
 import { useNetworkGate } from "./useGate";
 
-// SellCallPanel — the buyer pays premium and locks in the demo call.
+// SellCallPanel, the buyer pays premium and locks in the demo call.
 // Requires ShipPanel's call leg to have shipped first (buy() reverts on an
 // unshipped strategy hash).
 export function SellCallPanel({ net }: { net: NetworkConfig }) {
@@ -81,7 +81,7 @@ export function SellCallPanel({ net }: { net: NetworkConfig }) {
       {approve.error && <div style={styles.errorBox}>{formatError(approve.error)}</div>}
       <TxStatus hash={approve.data} net={net} />
       {buy.error && (
-        <div style={styles.errorBox}>Buy failed — did you ship the call collateral first? {formatError(buy.error)}</div>
+        <div style={styles.errorBox}>Buy failed. Did you ship the call collateral first? {formatError(buy.error)}</div>
       )}
       <TxStatus hash={buy.data} net={net} />
     </div>

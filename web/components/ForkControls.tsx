@@ -9,7 +9,7 @@ type Status = { kind: "idle" } | { kind: "busy"; label: string } | { kind: "ok";
 // Renders only on the mainnet fork: a "not permanent" banner plus the two
 // admin-RPC-backed actions (faucet + time-warp) that make the fork demo
 // self-contained. The dashboard's own 4s polling picks up new balances /
-// accrued aEthWETH after each call — no manual refresh wired here.
+// accrued aEthWETH after each call, no manual refresh wired here.
 export function ForkControls({ net }: { net: NetworkConfig }) {
   const { address } = useAccount();
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -46,7 +46,7 @@ export function ForkControls({ net }: { net: NetworkConfig }) {
       });
       const body = await res.json();
       if (!res.ok || !body.ok) throw new Error(body.error ?? `time-warp failed (${res.status})`);
-      setStatus({ kind: "ok", message: "Fork clock advanced 30 days — headroom should grow shortly." });
+      setStatus({ kind: "ok", message: "Fork clock advanced 30 days. Headroom should grow shortly." });
     } catch (err) {
       setStatus({ kind: "error", message: err instanceof Error ? err.message : String(err) });
     }
@@ -56,7 +56,7 @@ export function ForkControls({ net }: { net: NetworkConfig }) {
 
   return (
     <div style={styles.card}>
-      <div style={styles.banner}>Mainnet Fork — local, not permanent. State resets when the fork restarts.</div>
+      <div style={styles.banner}>Mainnet Fork is local and not permanent. State resets when the fork restarts.</div>
       <div style={styles.row}>
         <button style={styles.button} disabled={busy} onClick={runFaucet}>
           {status.kind === "busy" && status.label.startsWith("Funding") ? "funding…" : "\u{1F4A7} Faucet"}

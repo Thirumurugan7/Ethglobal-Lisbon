@@ -147,7 +147,7 @@ export function PositionDashboard({ network }: { network: NetworkConfig }) {
         <span style={styles.metaItem}>
           Option tokens:{" "}
           <strong style={styles.metaStrong}>
-            {hasOptionSeries ? fmt(optionSupply.data, optionDecimals.data ?? cDec) : "—"}
+            {hasOptionSeries ? fmt(optionSupply.data, optionDecimals.data ?? cDec) : "none yet"}
           </strong>
         </span>
       </div>

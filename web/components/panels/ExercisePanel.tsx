@@ -12,7 +12,7 @@ import { formatError } from "./errors";
 import { panelStyles as styles } from "./styles";
 import { useNetworkGate } from "./useGate";
 
-// ExercisePanel — pay strike, pull collateral out of the shipped call.
+// ExercisePanel, pay strike, pull collateral out of the shipped call.
 // Requires the call bought first (panel 2).
 export function ExercisePanel({ net }: { net: NetworkConfig }) {
   const { address } = useAccount();

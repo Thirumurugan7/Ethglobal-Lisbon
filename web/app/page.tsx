@@ -2,33 +2,40 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import styles from "./landing.module.css";
 import { Reveal } from "@/components/Reveal";
-import { Logo, IconCall, IconAmm, IconToken, IconShield } from "@/components/icons";
+import { Logo, IconCall, IconAmm, IconToken, IconShield, IconWallet } from "@/components/icons";
 
 const ETHERSCAN = "https://sepolia.etherscan.io/tx/";
 
 const FEATURES: { icon: ReactNode; title: string; text: string }[] = [
   {
     icon: <IconCall />,
-    title: "Covered Call",
-    text: "Write an option against collateral that never leaves your wallet. Collect the premium; the coins stay yours until the buyer exercises.",
+    title: "Covered call",
+    text: "Write an option against collateral that never leaves your wallet. Collect the premium, and the coins stay yours until the buyer exercises.",
   },
   {
     icon: <IconAmm />,
     title: "Guarded AMM",
-    text: "Run a swap pool on the very same coins and earn the spread — while the SolvencyGuard makes sure you can never over-withdraw.",
+    text: "Run a swap pool on the very same coins and earn the spread, while the guard makes sure a trade can never over-withdraw your collateral.",
   },
   {
     icon: <IconToken />,
-    title: "Tokenized Option",
-    text: "Mint the option as a fungible ERC-20 that anyone can hold, resell on a SwapVM market, or redeem — settled through Aqua.",
+    title: "Tokenized option",
+    text: "Mint the option as a fungible ERC-20 that anyone can hold, resell on a SwapVM market, or redeem. Settlement runs through Aqua.",
   },
+];
+
+const STEPS = [
+  { title: "Allocate, don't deposit", text: "You approve tokens once. Aqua assigns them to a strategy as a virtual balance. The tokens stay in your wallet." },
+  { title: "Run strategies in parallel", text: "The same balance backs a covered call, an AMM pool, and a tokenized option at once. Each earns on its own." },
+  { title: "The guard tracks promises", text: "Every sale reserves collateral. The SolvencyGuard knows exactly how much of your balance is spoken for." },
+  { title: "Settle on-chain", text: "Exercise, swap, or redeem. Aqua pulls only the collateral that is owed, and the guard blocks anything unsafe." },
 ];
 
 const PROOF = [
   { label: "Guarded swap", sub: "AMM trade under the guard", tx: "0xdbd4957ab9a3607aed9f712a7011ea321cdb992cdb5f8aa7788a65bc9a3d3f08" },
-  { label: "🛡 Guard blocks it", sub: "over-withdrawal rejected on-chain", tx: "0x3ef2619d92afa91b2b1ecea21bd101db590061b893db19ccf31c7c32c0277bbc" },
+  { label: "Guard blocks it", sub: "over-withdrawal rejected on-chain", tx: "0x3ef2619d92afa91b2b1ecea21bd101db590061b893db19ccf31c7c32c0277bbc" },
   { label: "Option exercised", sub: "collateral delivered via Aqua", tx: "0xd9cef6866159f3305d791af1afe4897d1e5d02f822377dc2d935b8f9bc260302" },
-  { label: "Tokenized & minted", sub: "option issued as an ERC-20", tx: "0xb25097b184ee949965c340438914f2a0366118f864bea46cb51b52b94d748479" },
+  { label: "Tokenized and minted", sub: "option issued as an ERC-20", tx: "0xb25097b184ee949965c340438914f2a0366118f864bea46cb51b52b94d748479" },
 ];
 
 export default function Landing() {
@@ -39,11 +46,12 @@ export default function Landing() {
           <Logo size={26} /> Aqua Studio
         </div>
         <div className={styles.navRight}>
+          <a className={styles.navLink} href="#how">How it works</a>
+          <a className={styles.navLink} href="#architecture">Architecture</a>
           <a className={styles.navLink} href="#strategies">Strategies</a>
-          <a className={styles.navLink} href="#guard">The Guard</a>
           <a className={styles.navLink} href="#proof">On-chain</a>
           <Link href="/studio" className={`${styles.btnPrimary} ${styles.navCta}`}>
-            Launch App →
+            Launch app
           </Link>
         </div>
       </nav>
@@ -53,7 +61,7 @@ export default function Landing() {
         <div className={styles.heroInner}>
           <Reveal>
             <span className={styles.eyebrow}>
-              <span className={styles.dot} /> Built on Aqua + SwapVM
+              <span className={styles.dot} /> Built on 1inch Aqua and SwapVM
             </span>
             <h1 className={styles.title}>
               One pool of collateral.
@@ -61,15 +69,16 @@ export default function Landing() {
               <span className={styles.grad}>Every strategy at once.</span>
             </h1>
             <p className={styles.subtitle}>
-              Your tokens never leave your wallet — yet the same coins back a covered call, an AMM, and a tokenized
-              option simultaneously. A solvency guard makes over-commitment mathematically impossible.
+              Aqua Studio lets a single balance back a covered call, an automated market maker, and a tokenized option
+              at the same time. Your tokens never leave your wallet, and a solvency guard makes over-commitment
+              impossible.
             </p>
             <div className={styles.heroCtas}>
               <Link href="/studio" className={styles.btnPrimary}>
-                Launch App →
+                Launch app
               </Link>
-              <a href="#guard" className={styles.btnGhost}>
-                See how the guard works
+              <a href="#how" className={styles.btnGhost}>
+                See how it works
               </a>
             </div>
             <div className={styles.heroStats}>
@@ -83,7 +92,7 @@ export default function Landing() {
               </div>
               <div className={styles.heroStat}>
                 <span className={styles.heroStatVal}>100%</span>
-                <span className={styles.heroStatLabel}>on-chain, guard-enforced</span>
+                <span className={styles.heroStatLabel}>on-chain and guard-enforced</span>
               </div>
             </div>
           </Reveal>
@@ -93,7 +102,7 @@ export default function Landing() {
             <div className={styles.mockCard}>
               <div className={styles.mockHead}>
                 <span className={styles.mockTitle}>
-                  <span className={styles.dot} /> Your Position
+                  <span className={styles.dot} /> Your position
                 </span>
                 <span className={styles.mockBadge}>Sepolia</span>
               </div>
@@ -125,22 +134,100 @@ export default function Landing() {
               </div>
             </div>
             <div className={`${styles.chip} ${styles.chipA}`}>
-              <span className={styles.chipDot} style={{ background: "var(--accent)" }} /> Covered Call
+              <span className={styles.chipDot} style={{ background: "var(--accent)" }} /> Covered call
             </div>
             <div className={`${styles.chip} ${styles.chipB}`}>
-              <span className={styles.chipDot} style={{ background: "var(--accent-2)" }} /> Guarded AMM
+              <span className={styles.chipDot} style={{ background: "var(--accent-3)" }} /> Guarded AMM
             </div>
           </Reveal>
         </div>
       </header>
 
+      {/* ---------- how it works ---------- */}
+      <section id="how" className={styles.section}>
+        <Reveal>
+          <span className={styles.kicker}>How it works</span>
+          <h2 className={styles.h2}>Capital efficiency without losing custody</h2>
+          <p className={styles.lede}>
+            Most DeFi asks you to lock tokens in one place per position. Aqua flips that. You keep your tokens and lend
+            them out as accounting, so one balance can do several jobs at once.
+          </p>
+        </Reveal>
+        <div className={styles.steps}>
+          {STEPS.map((s, i) => (
+            <Reveal key={s.title} delay={i * 90} className={styles.step}>
+              <div className={styles.stepNum}>{i + 1}</div>
+              <div className={styles.stepTitle}>{s.title}</div>
+              <div className={styles.stepText}>{s.text}</div>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* ---------- architecture ---------- */}
+      <section id="architecture" className={styles.section}>
+        <Reveal>
+          <span className={styles.kicker}>Architecture</span>
+          <h2 className={styles.h2}>How the pieces fit together</h2>
+          <p className={styles.lede}>
+            Your wallet holds the tokens. Aqua tracks who is allowed to use them. Strategy apps compete for the same
+            balance, and one guard keeps every claim solvent.
+          </p>
+        </Reveal>
+        <Reveal delay={120} className={styles.arch}>
+          <div className={styles.archFlow}>
+            <div className={styles.archNode}>
+              <div className={styles.archIcon}><IconWallet size={20} /></div>
+              <div className={styles.archLabel}>Your wallet</div>
+              <div className={styles.archSub}>sWETH and sUSDC stay here the entire time. No custody is ever handed over.</div>
+            </div>
+
+            <div className={styles.archChevron}>›</div>
+
+            <div className={`${styles.archNode} ${styles.archNodeAccent}`}>
+              <div className={styles.archIcon}><Logo size={20} /></div>
+              <div className={styles.archLabel}>Aqua protocol</div>
+              <div className={styles.archSub}>Assigns your balance to strategies as virtual allocations. Moves tokens only at settlement.</div>
+              <div className={styles.archOps}>
+                <span className={styles.archOp}>ship</span>
+                <span className={styles.archOp}>pull</span>
+                <span className={styles.archOp}>push</span>
+              </div>
+            </div>
+
+            <div className={styles.archChevron}>›</div>
+
+            <div className={styles.archApps}>
+              <div className={styles.archApp}>
+                <span className={styles.archAppDot} style={{ background: "var(--accent)" }} /> Covered call app
+              </div>
+              <div className={styles.archApp}>
+                <span className={styles.archAppDot} style={{ background: "var(--accent-2)" }} /> Guarded AMM app
+              </div>
+              <div className={styles.archApp}>
+                <span className={styles.archAppDot} style={{ background: "var(--accent-3)" }} /> Tokenized option app
+              </div>
+            </div>
+          </div>
+
+          <div className={styles.guardRail}>
+            <span className={styles.guardRailTag}>SolvencyGuard</span>
+            <span className={styles.guardRailText}>
+              Every app reserves collateral through one guard. It compares your reserved total against your real wallet
+              balance and reverts any withdrawal that would leave a promise unbacked.
+            </span>
+          </div>
+        </Reveal>
+      </section>
+
       {/* ---------- strategies ---------- */}
       <section id="strategies" className={styles.section}>
         <Reveal>
           <span className={styles.kicker}>Three strategies</span>
-          <h2 className={styles.h2}>Put the same coins to work, three ways</h2>
+          <h2 className={styles.h2}>Put the same coins to work three ways</h2>
           <p className={styles.lede}>
-            Each runs independently — or stack them on one balance and let the guard keep you solvent across all of them.
+            Each strategy runs on its own, or stack them on one balance and let the guard keep you solvent across all of
+            them.
           </p>
         </Reveal>
         <div className={styles.features}>
@@ -158,20 +245,20 @@ export default function Landing() {
       <section id="guard" className={styles.section}>
         <Reveal className={styles.guard}>
           <div>
-            <span className={styles.kicker}>The SolvencyGuard</span>
-            <h2 className={styles.h2}>AI proposes. The guard disposes.</h2>
+            <span className={styles.kicker}>The safety layer</span>
+            <h2 className={styles.h2}>The guard has the final say</h2>
             <p className={styles.lede}>
-              Because one pile of coins backs everything, the danger is spending coins you&apos;ve already promised. The
-              guard tracks every reservation and rejects — at the contract level — any withdrawal that would break a
-              promise. Trade freely up to your headroom; cross it and it stops you cold.
+              Because one pile of coins backs everything, the real risk is spending coins you already promised. The
+              guard records every reservation and rejects, at the contract level, any withdrawal that would break a
+              promise. Trade freely up to your headroom. Cross it and it stops you cold.
             </p>
           </div>
           <div className={styles.guardCards}>
             <div className={styles.guardOkCard}>
-              <IconShield size={18} /> Pull within headroom — allowed
+              <IconShield size={18} /> Pull within headroom is allowed
             </div>
             <div className={styles.guardBlockCard}>
-              <IconShield size={18} /> Over-pull → <span className={styles.mono}>InsufficientHeadroom</span> — blocked
+              <IconShield size={18} /> Over-pull reverts with <span className={styles.mono}>InsufficientHeadroom</span>
             </div>
           </div>
         </Reveal>
@@ -181,8 +268,8 @@ export default function Landing() {
       <section id="proof" className={styles.section}>
         <Reveal>
           <span className={styles.kicker}>Proven on-chain</span>
-          <h2 className={styles.h2}>Not a mockup — real Sepolia transactions</h2>
-          <p className={styles.lede}>Every step of the story is live on-chain. Open the transactions yourself.</p>
+          <h2 className={styles.h2}>Not a mockup. Real Sepolia transactions</h2>
+          <p className={styles.lede}>Every step of the story is live on-chain. Open the transactions and read them yourself.</p>
         </Reveal>
         <div className={styles.proof}>
           {PROOF.map((p, i) => (
@@ -200,15 +287,16 @@ export default function Landing() {
       <Reveal className={styles.ctaBand} as="section">
         <h2 className={styles.ctaTitle}>Try the shared-collateral studio</h2>
         <p className={styles.ctaSub}>
-          Connect a wallet, mint test tokens, and walk every strategy — including the guard blocking an over-pull, live.
+          Connect a wallet, mint test tokens, and walk every strategy, including the guard blocking an over-pull, live
+          on Sepolia.
         </p>
         <Link href="/studio" className={styles.btnPrimary}>
-          Launch App →
+          Launch app
         </Link>
       </Reveal>
 
       <footer className={styles.footer}>
-        Aqua Studio · shared-collateral options + AMM on Aqua &amp; SwapVM · built for ETHGlobal
+        Aqua Studio. Shared-collateral options and AMM on 1inch Aqua and SwapVM. Built for ETHGlobal.
       </footer>
     </div>
   );

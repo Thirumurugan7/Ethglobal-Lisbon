@@ -5,7 +5,7 @@ import { aavePoolAbi, erc20Abi } from "@/lib/abis";
 import { anvilFork } from "@/lib/fork-chain";
 
 // Server-only route: talks to the local anvil fork's admin RPCs. Never used
-// against Sepolia (no faucet there — see NetworkConfig.isFork guard below).
+// against Sepolia (no faucet there: see NetworkConfig.isFork guard below).
 export const runtime = "nodejs";
 
 // --- Whales, verified live against a running fork -------------------------
@@ -17,7 +17,7 @@ export const runtime = "nodejs";
 const WHALE_USDC: Address = "0xF977814e90dA44bFA03b6295A0616a897441aceC";
 // WETH whale: balance ~14,733 WETH at check time. Rather than also hunting
 // for a large *aEthWETH* holder, this whale's WETH is supplied to the real
-// Aave v3 Pool (`FORK_AAVE_POOL`) with `onBehalfOf = <user>` — Aave mints the
+// Aave v3 Pool (`FORK_AAVE_POOL`) with `onBehalfOf = <user>`: Aave mints the
 // resulting aTokens directly to `onBehalfOf`, not to the caller, so this
 // mints real aEthWETH straight to the faucet recipient. Verified live: supplying
 // 1 WETH from this whale via `supply(WETH, 1e18, <test address>, 0)` minted

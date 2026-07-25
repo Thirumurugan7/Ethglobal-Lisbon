@@ -25,7 +25,7 @@ export function TxStatus({ hash, net }: { hash?: Hex; net: NetworkConfig }) {
   if (receipt.isSuccess) {
     return (
       <div style={styles.success}>
-        ✓ confirmed —{" "}
+        ✓ confirmed ·{" "}
         {net.explorer ? (
           <a href={`${net.explorer}/tx/${hash}`} target="_blank" rel="noreferrer" style={styles.link}>
             view on Etherscan

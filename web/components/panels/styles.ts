@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-// Shared look for the action panels — token-driven so it adapts to light/dark
+// Shared look for the action panels: token-driven so it adapts to light/dark
 // and reads as one system with PositionDashboard and the page shell.
 export const panelStyles: Record<string, CSSProperties> = {
   card: {

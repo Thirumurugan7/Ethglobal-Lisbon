@@ -9,7 +9,7 @@ import { resetDemoSalt } from "@/lib/contracts";
 import { TxStatus } from "./TxStatus";
 
 // Renders only on Sepolia (public testnet): the mock sWETH / sUSDC are
-// deploy-once tokens with a public mint(). This is the Sepolia "faucet" — you
+// deploy-once tokens with a public mint(). This is the Sepolia "faucet", you
 // must hold real tokens in your wallet before shipping/selling, because Aqua's
 // ship() allocates a *virtual* balance and the SolvencyGuard checks your REAL
 // balanceOf. Without minting, the dashboard reads 0 and buy()/exercise() revert
@@ -72,8 +72,8 @@ export function MintControls({ net }: { net: NetworkConfig }) {
       <div style={styles.group}>
         <div style={styles.label}>1 · Wallet tokens</div>
         <p style={styles.desc}>
-          Public-mint test tokens. You must hold real {net.collateral.symbol} / {net.strike.symbol} before shipping —
-          Aqua allocates a virtual balance but the guard checks your real balance.
+          Public-mint test tokens. You must hold real {net.collateral.symbol} and {net.strike.symbol} before shipping.
+          Aqua allocates a virtual balance, but the guard checks your real balance.
         </p>
         <div style={styles.row}>
           <button style={styles.button} disabled={!address || mintCollateral.isPending} onClick={doMintCollateral}>

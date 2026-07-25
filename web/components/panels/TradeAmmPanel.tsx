@@ -12,7 +12,7 @@ import { formatError, isHeadroomRevert } from "./errors";
 import { panelStyles as styles } from "./styles";
 import { useNetworkGate } from "./useGate";
 
-// TradeAmmPanel — calls the pre-deployed TakerHarness, which pulls liquidity
+// TradeAmmPanel, calls the pre-deployed TakerHarness, which pulls liquidity
 // out of the GuardedXYC pool through Aqua. The SolvencyGuard polices this:
 // an over-pull beyond the maker's headroom reverts with InsufficientHeadroom,
 // which this panel renders as a designed success, not a raw error.
@@ -78,7 +78,7 @@ export function TradeAmmPanel({ net }: { net: NetworkConfig }) {
 
       {swap.error && blocked && (
         <div style={styles.successBox}>
-          🛡 Guard blocked it — as designed
+          🛡 Guard blocked it, as designed
           <div style={{ marginTop: "0.25rem", fontWeight: 400 }}>
             The SolvencyGuard reverted this pull because it would exceed the maker&apos;s reserved headroom. Shared
             collateral stays solvent.

@@ -40,8 +40,8 @@ export default function Home() {
       sub: "run a swap pool",
       blurb: (
         <>
-          Seed a swap pool on your coins and earn fees. The SolvencyGuard permits pulls only up to what you haven&apos;t
-          promised elsewhere — <strong>ship a call in the same session, then over-pull here to watch the guard block it.</strong>
+          Seed a swap pool on your coins and earn fees. The guard permits pulls only up to what you have not promised
+          elsewhere. <strong>Ship a call in the same session, then over-pull here to watch the guard block it.</strong>
         </>
       ),
       panels: (
@@ -54,7 +54,7 @@ export default function Home() {
     tok: {
       label: "Tokenized Option",
       sub: "mint a tradeable ERC-20",
-      blurb: "The option as a fungible ERC-20 anyone can hold, resell, or redeem — settled through Aqua on exercise.",
+      blurb: "The option as a fungible ERC-20 anyone can hold, resell, or redeem. Settlement runs through Aqua on exercise.",
       panels: (
         <>
           <TokenizePanel net={net} />
@@ -124,7 +124,7 @@ export default function Home() {
         <ForkControls net={net} />
 
         <footer style={s.footer}>
-          One pool of collateral, staying in your wallet, backs every strategy above at once — the SolvencyGuard makes
+          One pool of collateral, staying in your wallet, backs every strategy above at once. The SolvencyGuard makes
           over-commitment impossible.
         </footer>
       </main>

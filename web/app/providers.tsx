@@ -7,10 +7,10 @@ import { RainbowKitProvider, darkTheme } from "@rainbow-me/rainbowkit";
 import { config } from "@/lib/wagmi";
 import { NetworkProvider } from "./network-context";
 
-// Match RainbowKit's connect UI to the Aqua palette (teal accent).
+// Match RainbowKit's connect UI to the 1inch palette (blue accent).
 const aquaTheme = darkTheme({
-  accentColor: "#14b8a6",
-  accentColorForeground: "#04141a",
+  accentColor: "#2f8af5",
+  accentColorForeground: "#ffffff",
   borderRadius: "medium",
   overlayBlur: "small",
 });

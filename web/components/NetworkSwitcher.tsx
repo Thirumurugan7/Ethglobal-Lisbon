@@ -6,8 +6,8 @@ import { NETWORKS } from "@/config/networks";
 import { useNetwork } from "@/app/network-context";
 
 const TRUST_LABEL: Record<"sepolia" | "fork", string> = {
-  sepolia: "Sepolia — public testnet",
-  fork: "Mainnet Fork — local, not permanent",
+  sepolia: "Sepolia · public testnet",
+  fork: "Mainnet Fork · local, not permanent",
 };
 
 // Header control: flips which NetworkConfig the studio reads from, and tries

@@ -1,7 +1,7 @@
 // wagmi/viem write errors are a deep union of Error subclasses nested via
 // `.cause`. These helpers narrow with plain `instanceof Error` checks (no
-// `any`) so every panel can show a readable message and — for the AMM
-// panel — detect the SolvencyGuard's InsufficientHeadroom revert leniently
+// `any`) so every panel can show a readable message and: for the AMM
+// panel: detect the SolvencyGuard's InsufficientHeadroom revert leniently
 // (by name if viem decoded it, else by raw selector) without depending on
 // exactly which layer of the union surfaced it.
 

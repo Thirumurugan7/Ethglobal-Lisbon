@@ -21,7 +21,7 @@ import { useNetworkGate } from "./useGate";
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000" as const;
 const ZERO_HASH = `0x${"0".repeat(64)}` as const;
 
-// TokenizePanel — ships the demo strategy to TokenizedCoveredCallApp, then
+// TokenizePanel, ships the demo strategy to TokenizedCoveredCallApp, then
 // buys it (which mints the ERC-20 OptionToken instead of an internal
 // position). Reads optionTokenOf(demoStrategyHash) to show the minted series.
 export function TokenizePanel({ net }: { net: NetworkConfig }) {
@@ -83,7 +83,7 @@ export function TokenizePanel({ net }: { net: NetworkConfig }) {
       address: net.addresses.aqua,
       abi: iAquaAbi,
       functionName: "ship",
-      // Ship BOTH tokens (strike amount 0) so the strike asset is registered —
+      // Ship BOTH tokens (strike amount 0) so the strike asset is registered -
       // exercise() pushes the strike through Aqua and reverts otherwise.
       args: [
         net.addresses.tokenizedCall,

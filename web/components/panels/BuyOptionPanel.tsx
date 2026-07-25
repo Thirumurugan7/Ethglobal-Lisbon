@@ -22,10 +22,10 @@ import { useNetworkGate } from "./useGate";
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000" as const;
 const ZERO_HASH = `0x${"0".repeat(64)}` as const;
 
-// BuyOptionPanel — minimal by design (YAGNI). Shows the tokenized option
+// BuyOptionPanel, minimal by design (YAGNI). Shows the tokenized option
 // series minted by panel 5 (address, total supply, wallet balance) and an
 // optional direct-exercise button. The proven secondary market for reselling
-// this ERC-20 option is the SwapVM sub-project — this panel doesn't
+// this ERC-20 option is the SwapVM sub-project, this panel doesn't
 // reimplement a market.
 export function BuyOptionPanel({ net }: { net: NetworkConfig }) {
   const { address } = useAccount();
@@ -100,7 +100,7 @@ export function BuyOptionPanel({ net }: { net: NetworkConfig }) {
       {hasOptionSeries ? (
         <>
           <p style={styles.hint}>
-            Option token: {optionToken.data}. It&apos;s a transferable/resellable ERC-20 — the SwapVM secondary
+            Option token: {optionToken.data}. It&apos;s a transferable, resellable ERC-20. The SwapVM secondary
             market handles trading it. This panel just reads balances and can exercise directly.
           </p>
           <div style={styles.row}>
@@ -128,7 +128,7 @@ export function BuyOptionPanel({ net }: { net: NetworkConfig }) {
           <TxStatus hash={exercise.data} net={net} />
         </>
       ) : (
-        <p style={styles.hint}>No option series minted yet — use “Tokenize + sell” above first.</p>
+        <p style={styles.hint}>No option series minted yet. Use &ldquo;Tokenize + sell&rdquo; above first.</p>
       )}
     </div>
   );

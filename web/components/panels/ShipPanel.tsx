@@ -19,7 +19,7 @@ import { useNetworkGate } from "./useGate";
 
 type Leg = "call" | "amm";
 
-// ShipPanel — the maker seeds shared collateral into a strategy app via
+// ShipPanel, the maker seeds shared collateral into a strategy app via
 // AQUA.ship(). Two legs: the CoveredCall demo strategy (feeds
 // PositionDashboard's reads) or the GuardedXYC AMM pool.
 export function ShipPanel({ net, only }: { net: NetworkConfig; only?: Leg }) {
@@ -60,7 +60,7 @@ export function ShipPanel({ net, only }: { net: NetworkConfig; only?: Leg }) {
         abi: iAquaAbi,
         functionName: "ship",
         // Ship BOTH tokens (strike amount 0) so the strike asset is a registered
-        // token in the strategy — otherwise exercise() reverts when it routes the
+        // token in the strategy, otherwise exercise() reverts when it routes the
         // strike payment through Aqua (PushToNonActiveStrategyPrevented).
         args: [
           net.addresses.coveredCall,
@@ -90,8 +90,8 @@ export function ShipPanel({ net, only }: { net: NetworkConfig; only?: Leg }) {
       </h3>
       <p style={styles.hint}>
         {only === "amm"
-          ? "Seed the AMM pool (coins + cash). Tokens stay in your wallet — this allocates them."
-          : "Back the option with coins. Tokens stay in your wallet — this allocates them."}
+          ? "Seed the AMM pool with coins and cash. Tokens stay in your wallet; this only allocates them."
+          : "Back the option with coins. Tokens stay in your wallet; this only allocates them."}
       </p>
 
       {!only && (
