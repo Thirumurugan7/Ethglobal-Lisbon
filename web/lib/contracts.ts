@@ -6,6 +6,7 @@ import type { Address, Hex } from "viem";
 import { encodeAbiParameters, keccak256, parseUnits, stringToHex } from "viem";
 import type { NetworkConfig } from "@/config/networks";
 import {
+  coveredCallAppAbi,
   coveredCallStrategyComponents,
   erc20Abi,
   guardedXycStrategyComponents,
@@ -20,6 +21,15 @@ export function readErc20Balance(token: Address, owner: Address) {
     abi: erc20Abi,
     functionName: "balanceOf",
     args: [owner],
+  } as const;
+}
+
+export function readErc20Allowance(token: Address, owner: Address, spender: Address) {
+  return {
+    address: token,
+    abi: erc20Abi,
+    functionName: "allowance",
+    args: [owner, spender],
   } as const;
 }
 
@@ -66,6 +76,16 @@ export function readOptionSupply(optionToken: Address) {
     abi: erc20Abi,
     functionName: "totalSupply",
     args: [],
+  } as const;
+}
+
+// CoveredCallApp.calls(hash) -> (holder, outstanding, settled)
+export function readCallState(net: NetworkConfig, strategyHash: Hex) {
+  return {
+    address: net.addresses.coveredCall,
+    abi: coveredCallAppAbi,
+    functionName: "calls",
+    args: [strategyHash],
   } as const;
 }
 
