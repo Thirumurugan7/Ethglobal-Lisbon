@@ -109,13 +109,16 @@ export function TokenizePanel({ net }: { net: NetworkConfig }) {
   return (
     <div style={styles.card}>
       <h3 style={styles.h3}>Tokenize + sell (mint the option token)</h3>
-      <p style={styles.hint}>Ship the demo strategy to TokenizedCoveredCall, then buy to mint the ERC-20 option token.</p>
+      <p style={styles.hint}>
+        Four steps in order: allow the two tokens, allocate the collateral, then mint. The last button issues the
+        option as a tradeable ERC-20.
+      </p>
 
       <div style={styles.row}>
         <ActionButton
           ready={ready}
           disabledReason={disabledReason}
-          label={`Approve ${net.collateral.symbol}`}
+          label={`1 · Approve ${net.collateral.symbol}`}
           onClick={doApprove}
           variant="secondary"
           busy={approve.isPending}
@@ -123,7 +126,7 @@ export function TokenizePanel({ net }: { net: NetworkConfig }) {
         <ActionButton
           ready={ready}
           disabledReason={disabledReason}
-          label="Ship"
+          label="2 · Ship collateral"
           onClick={doShip}
           variant="secondary"
           busy={ship.isPending}
@@ -131,12 +134,12 @@ export function TokenizePanel({ net }: { net: NetworkConfig }) {
         <ActionButton
           ready={ready}
           disabledReason={disabledReason}
-          label={`Approve ${net.strike.symbol}`}
+          label={`3 · Approve ${net.strike.symbol}`}
           onClick={doApproveStrike}
           variant="secondary"
           busy={approveStrike.isPending}
         />
-        <ActionButton ready={ready} disabledReason={disabledReason} label="Buy (mint option token)" onClick={doBuy} busy={buy.isPending} />
+        <ActionButton ready={ready} disabledReason={disabledReason} label="4 · Mint the option token" onClick={doBuy} busy={buy.isPending} />
       </div>
 
       {approve.error && <div style={styles.errorBox}>{formatError(approve.error)}</div>}
