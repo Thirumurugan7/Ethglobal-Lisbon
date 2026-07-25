@@ -100,11 +100,46 @@ const strategyAbiParams = [
   { type: "bytes32" },
 ] as const;
 
-// v2: v1 was shipped with only the collateral token registered, which makes
-// exercise() revert (PushToNonActiveStrategyPrevented). The fixed Ship/Tokenize
-// panels register both tokens; a fresh salt gives them a clean strategy to ship.
-export const DEMO_STRATEGY_SALT: Hex = keccak256(stringToHex("aqua-studio-demo-v2"));
-// 2030-01-01T00:00:00Z — fixed so the hash is stable across sessions.
+// --- Per-session demo identity --------------------------------------------
+// Aqua treats a strategy hash as immutable: once shipped (and once sold /
+// exercised), that exact strategy can never be shipped again. So the demo salt
+// is randomised per browser session and persisted in localStorage — every
+// session gets a clean, collision-free identity, and "New position"
+// (resetDemoSalt) mints a fresh one on demand without touching anyone else's.
+const SALT_KEY = "aqua-demo-salt";
+const FALLBACK_SALT: Hex = keccak256(stringToHex("aqua-studio-demo-ssr-fallback"));
+
+function randomSalt(): Hex {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return `0x${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")}` as Hex;
+}
+
+function sessionSalt(): Hex {
+  if (typeof window === "undefined") return FALLBACK_SALT;
+  let s = window.localStorage.getItem(SALT_KEY);
+  if (!s) {
+    s = randomSalt();
+    window.localStorage.setItem(SALT_KEY, s);
+  }
+  return s as Hex;
+}
+
+/** Mint a brand-new demo identity (call after this, reload to pick it up). */
+export function resetDemoSalt(): void {
+  if (typeof window !== "undefined") window.localStorage.setItem(SALT_KEY, randomSalt());
+}
+
+export function demoStrategySalt(): Hex {
+  return sessionSalt();
+}
+
+/** The AMM leg's salt — distinct from the call salt but tied to the same session. */
+export function demoXycSalt(): Hex {
+  return keccak256(stringToHex(`amm:${sessionSalt()}`));
+}
+
+// 2030-01-01T00:00:00Z — fixed expiry, far in the future.
 export const DEMO_STRATEGY_EXPIRY = 1_893_456_000;
 
 export function demoStrategy(net: NetworkConfig, maker: Address) {
@@ -116,7 +151,7 @@ export function demoStrategy(net: NetworkConfig, maker: Address) {
     strike: parseUnits("2000", net.strike.decimals),
     premium: parseUnits("50", net.strike.decimals),
     expiry: DEMO_STRATEGY_EXPIRY,
-    salt: DEMO_STRATEGY_SALT,
+    salt: demoStrategySalt(),
   };
 }
 
@@ -156,7 +191,6 @@ const xycStrategyAbiParams = [
   { type: "bytes32" },
 ] as const;
 
-export const DEMO_XYC_SALT: Hex = keccak256(stringToHex("aqua-studio-amm-v1"));
 export const DEMO_XYC_FEE_BPS = BigInt(30);
 
 export function demoXycStrategy(net: NetworkConfig, maker: Address) {
@@ -169,7 +203,7 @@ export function demoXycStrategy(net: NetworkConfig, maker: Address) {
     token0,
     token1,
     feeBps: DEMO_XYC_FEE_BPS,
-    salt: DEMO_XYC_SALT,
+    salt: demoXycSalt(),
   };
 }
 

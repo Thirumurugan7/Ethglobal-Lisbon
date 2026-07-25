@@ -5,6 +5,7 @@ import { parseUnits } from "viem";
 import { useAccount, useWriteContract } from "wagmi";
 import type { NetworkConfig } from "@/config/networks";
 import { erc20Abi } from "@/lib/abis";
+import { resetDemoSalt } from "@/lib/contracts";
 import { TxStatus } from "./TxStatus";
 
 // Renders only on Sepolia (public testnet): the mock sWETH / sUSDC are
@@ -102,6 +103,22 @@ export function MintControls({ net }: { net: NetworkConfig }) {
       <TxStatus hash={fundTakerC.data} net={net} />
       {fundTakerS.error && <div style={styles.error}>{fundTakerS.error.message}</div>}
       <TxStatus hash={fundTakerS.data} net={net} />
+
+      <div style={styles.banner}>
+        Each option/AMM identity can be run through its lifecycle once (Aqua strategies are immutable). Start a fresh,
+        collision-free demo identity anytime:
+      </div>
+      <div style={styles.row}>
+        <button
+          style={styles.button}
+          onClick={() => {
+            resetDemoSalt();
+            window.location.reload();
+          }}
+        >
+          ↺ New position (fresh identity)
+        </button>
+      </div>
     </div>
   );
 }
