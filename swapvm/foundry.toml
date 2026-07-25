@@ -1,0 +1,25 @@
+[profile.default]
+src = "src"
+test = "test"
+out = "out"
+solc = "0.8.30"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 700
+via_ir = true
+fs_permissions = [{ access = "read", path = "./" }]
+allow_paths = ["../src"]
+
+remappings = [
+    "swap-vm/=vendor/swap-vm-src/",
+    "swap-vm-testutils/=vendor/swap-vm-testutils/",
+    "@1inch/solidity-utils/=node_modules/@1inch/solidity-utils/",
+    "@1inch/aqua/=node_modules/@1inch/aqua/",
+    "@openzeppelin/contracts/=node_modules/@openzeppelin/contracts/",
+    "forge-std/=node_modules/forge-std/src/",
+    "ryukendo/=../src/"
+]
+
+[rpc_endpoints]
+mainnet = "${ETH_RPC_URL}"
+sepolia = "${SEPOLIA_RPC_URL}"
