@@ -96,7 +96,7 @@ export function BuyOptionPanel({ net }: { net: NetworkConfig }) {
 
   return (
     <div style={styles.card}>
-      <h3 style={styles.h3}>6. Buy option (tokenized)</h3>
+      <h3 style={styles.h3}>Hold / exercise the option token</h3>
       {hasOptionSeries ? (
         <>
           <p style={styles.hint}>

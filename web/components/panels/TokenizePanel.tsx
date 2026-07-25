@@ -108,7 +108,7 @@ export function TokenizePanel({ net }: { net: NetworkConfig }) {
 
   return (
     <div style={styles.card}>
-      <h3 style={styles.h3}>5. Tokenize the call</h3>
+      <h3 style={styles.h3}>Tokenize + sell (mint the option token)</h3>
       <p style={styles.hint}>Ship the demo strategy to TokenizedCoveredCall, then buy to mint the ERC-20 option token.</p>
 
       <div style={styles.row}>

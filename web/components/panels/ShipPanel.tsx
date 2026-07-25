@@ -22,10 +22,10 @@ type Leg = "call" | "amm";
 // ShipPanel — the maker seeds shared collateral into a strategy app via
 // AQUA.ship(). Two legs: the CoveredCall demo strategy (feeds
 // PositionDashboard's reads) or the GuardedXYC AMM pool.
-export function ShipPanel({ net }: { net: NetworkConfig }) {
+export function ShipPanel({ net, only }: { net: NetworkConfig; only?: Leg }) {
   const { address } = useAccount();
   const { ready, disabledReason } = useNetworkGate(net);
-  const [leg, setLeg] = useState<Leg>("call");
+  const [leg, setLeg] = useState<Leg>(only ?? "call");
 
   const approveCollateral = useWriteContract();
   const approveStrike = useWriteContract();
@@ -85,17 +85,25 @@ export function ShipPanel({ net }: { net: NetworkConfig }) {
 
   return (
     <div style={styles.card}>
-      <h3 style={styles.h3}>1. Ship collateral</h3>
-      <p style={styles.hint}>Seed shared collateral into a strategy app. Approve once, then ship.</p>
+      <h3 style={styles.h3}>
+        {only === "call" ? "Ship the call collateral" : only === "amm" ? "Ship the AMM liquidity" : "Ship collateral"}
+      </h3>
+      <p style={styles.hint}>
+        {only === "amm"
+          ? "Seed the AMM pool (coins + cash). Tokens stay in your wallet — this allocates them."
+          : "Back the option with coins. Tokens stay in your wallet — this allocates them."}
+      </p>
 
-      <div style={styles.row}>
-        <label>
-          <input type="radio" checked={leg === "call"} onChange={() => setLeg("call")} /> Call leg (CoveredCall)
-        </label>
-        <label>
-          <input type="radio" checked={leg === "amm"} onChange={() => setLeg("amm")} /> AMM leg (GuardedXYC)
-        </label>
-      </div>
+      {!only && (
+        <div style={styles.row}>
+          <label>
+            <input type="radio" checked={leg === "call"} onChange={() => setLeg("call")} /> Call leg (CoveredCall)
+          </label>
+          <label>
+            <input type="radio" checked={leg === "amm"} onChange={() => setLeg("amm")} /> AMM leg (GuardedXYC)
+          </label>
+        </div>
+      )}
 
       <div style={styles.row}>
         <ActionButton

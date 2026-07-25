@@ -46,7 +46,7 @@ export function SellCallPanel({ net }: { net: NetworkConfig }) {
 
   return (
     <div style={styles.card}>
-      <h3 style={styles.h3}>2. Sell the call (buy premium)</h3>
+      <h3 style={styles.h3}>Sell the call (collect premium)</h3>
       <p style={styles.hint}>
         Requires the call leg shipped first (panel 1). Pays premium in {net.strike.symbol} to the maker — in this
         single-wallet demo that&apos;s the same address, so it&apos;s a self-transfer.
