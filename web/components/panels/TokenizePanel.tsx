@@ -1,0 +1,133 @@
+"use client";
+
+import { formatUnits, maxUint256 } from "viem";
+import { useAccount, useReadContract, useWriteContract } from "wagmi";
+import type { NetworkConfig } from "@/config/networks";
+import { erc20Abi, iAquaAbi, tokenizedCoveredCallAppAbi } from "@/lib/abis";
+import {
+  demoStrategy,
+  demoStrategyHash,
+  encodeCallStrategy,
+  readErc20Balance,
+  readErc20Decimals,
+  readOptionTokenOf,
+} from "@/lib/contracts";
+import { TxStatus } from "../TxStatus";
+import { ActionButton } from "./ActionButton";
+import { formatError } from "./errors";
+import { panelStyles as styles } from "./styles";
+import { useNetworkGate } from "./useGate";
+
+const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000" as const;
+const ZERO_HASH = `0x${"0".repeat(64)}` as const;
+
+// TokenizePanel — ships the demo strategy to TokenizedCoveredCallApp, then
+// buys it (which mints the ERC-20 OptionToken instead of an internal
+// position). Reads optionTokenOf(demoStrategyHash) to show the minted series.
+export function TokenizePanel({ net }: { net: NetworkConfig }) {
+  const { address } = useAccount();
+  const { ready, disabledReason } = useNetworkGate(net);
+  const maker = address ?? ZERO_ADDRESS;
+
+  const strategy = address ? demoStrategy(net, address) : undefined;
+  const hash = address ? demoStrategyHash(net, address) : ZERO_HASH;
+
+  const approve = useWriteContract();
+  const ship = useWriteContract();
+  const buy = useWriteContract();
+
+  const optionToken = useReadContract({
+    ...readOptionTokenOf(net, hash),
+    chainId: net.chainId,
+    query: { enabled: !!address, refetchInterval: 4000 },
+  });
+
+  const hasOptionSeries = !!optionToken.data && optionToken.data.toLowerCase() !== ZERO_ADDRESS;
+
+  const optionDecimals = useReadContract({
+    ...readErc20Decimals((optionToken.data ?? ZERO_ADDRESS) as `0x${string}`),
+    chainId: net.chainId,
+    query: { enabled: hasOptionSeries },
+  });
+
+  const optionBalance = useReadContract({
+    ...readErc20Balance((optionToken.data ?? ZERO_ADDRESS) as `0x${string}`, maker),
+    chainId: net.chainId,
+    query: { enabled: hasOptionSeries && !!address, refetchInterval: 4000 },
+  });
+
+  function doApprove() {
+    approve.writeContract({
+      address: net.collateral.address,
+      abi: erc20Abi,
+      functionName: "approve",
+      args: [net.addresses.aqua, maxUint256],
+      chainId: net.chainId,
+    });
+  }
+
+  function doShip() {
+    if (!strategy) return;
+    ship.writeContract({
+      address: net.addresses.aqua,
+      abi: iAquaAbi,
+      functionName: "ship",
+      args: [net.addresses.tokenizedCall, encodeCallStrategy(strategy), [net.collateral.address], [strategy.notional]],
+      chainId: net.chainId,
+    });
+  }
+
+  function doBuy() {
+    if (!strategy) return;
+    buy.writeContract({
+      address: net.addresses.tokenizedCall,
+      abi: tokenizedCoveredCallAppAbi,
+      functionName: "buy",
+      args: [strategy],
+      chainId: net.chainId,
+    });
+  }
+
+  return (
+    <div style={styles.card}>
+      <h3 style={styles.h3}>5. Tokenize the call</h3>
+      <p style={styles.hint}>Ship the demo strategy to TokenizedCoveredCall, then buy to mint the ERC-20 option token.</p>
+
+      <div style={styles.row}>
+        <ActionButton
+          ready={ready}
+          disabledReason={disabledReason}
+          label={`Approve ${net.collateral.symbol}`}
+          onClick={doApprove}
+          variant="secondary"
+          busy={approve.isPending}
+        />
+        <ActionButton
+          ready={ready}
+          disabledReason={disabledReason}
+          label="Ship"
+          onClick={doShip}
+          variant="secondary"
+          busy={ship.isPending}
+        />
+        <ActionButton ready={ready} disabledReason={disabledReason} label="Buy (mint option token)" onClick={doBuy} busy={buy.isPending} />
+      </div>
+
+      {approve.error && <div style={styles.errorBox}>{formatError(approve.error)}</div>}
+      <TxStatus hash={approve.data} net={net} />
+      {ship.error && <div style={styles.errorBox}>{formatError(ship.error)}</div>}
+      <TxStatus hash={ship.data} net={net} />
+      {buy.error && <div style={styles.errorBox}>{formatError(buy.error)}</div>}
+      <TxStatus hash={buy.data} net={net} />
+
+      {hasOptionSeries && (
+        <div style={styles.row}>
+          <span style={styles.fact}>Option token: {optionToken.data}</span>
+          <span style={styles.fact}>
+            Your balance: {formatUnits(optionBalance.data ?? BigInt(0), optionDecimals.data ?? net.collateral.decimals)}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -2,7 +2,15 @@
 
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { PositionDashboard } from "@/components/PositionDashboard";
+import { BuyOptionPanel } from "@/components/panels/BuyOptionPanel";
+import { ExercisePanel } from "@/components/panels/ExercisePanel";
+import { SellCallPanel } from "@/components/panels/SellCallPanel";
+import { ShipPanel } from "@/components/panels/ShipPanel";
+import { TokenizePanel } from "@/components/panels/TokenizePanel";
+import { TradeAmmPanel } from "@/components/panels/TradeAmmPanel";
 import { NETWORKS } from "@/config/networks";
+
+const net = NETWORKS.sepolia;
 
 export default function Home() {
   return (
@@ -12,7 +20,24 @@ export default function Home() {
       <div style={{ marginBottom: "2rem" }}>
         <ConnectButton />
       </div>
-      <PositionDashboard network={NETWORKS.sepolia} />
+      <PositionDashboard network={net} />
+
+      <h2 style={{ margin: "2.5rem 0 1rem 0", fontSize: "1.1rem" }}>Actions — {net.name}</h2>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))",
+          gap: "1.25rem",
+          maxWidth: "1200px",
+        }}
+      >
+        <ShipPanel net={net} />
+        <SellCallPanel net={net} />
+        <TradeAmmPanel net={net} />
+        <ExercisePanel net={net} />
+        <TokenizePanel net={net} />
+        <BuyOptionPanel net={net} />
+      </div>
     </main>
   );
 }

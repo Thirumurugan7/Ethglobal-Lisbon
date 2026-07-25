@@ -5,7 +5,14 @@
 import type { Address, Hex } from "viem";
 import { encodeAbiParameters, keccak256, parseUnits, stringToHex } from "viem";
 import type { NetworkConfig } from "@/config/networks";
-import { erc20Abi, iAquaAbi, solvencyGuardAbi, tokenizedCoveredCallAppAbi } from "./abis";
+import {
+  coveredCallStrategyComponents,
+  erc20Abi,
+  guardedXycStrategyComponents,
+  iAquaAbi,
+  solvencyGuardAbi,
+  tokenizedCoveredCallAppAbi,
+} from "./abis";
 
 export function readErc20Balance(token: Address, owner: Address) {
   return {
@@ -124,4 +131,63 @@ export function demoStrategyHash(net: NetworkConfig, maker: Address): Hex {
       s.salt,
     ]),
   );
+}
+
+export type CallStrategy = ReturnType<typeof demoStrategy>;
+
+// `ship` takes the Strategy as ABI-encoded `bytes`. Encoding it as a single
+// tuple parameter is byte-identical to the flat encoding used for the hash
+// above (all fields are static types), and reuses the exact component list
+// abis.ts already defines for `buy`/`exercise`, so field order can't drift.
+export function encodeCallStrategy(s: CallStrategy): Hex {
+  return encodeAbiParameters([{ type: "tuple", components: coveredCallStrategyComponents }], [s]);
+}
+
+// --- Demo AMM (GuardedXYC) strategy fixture --------------------------------
+
+const xycStrategyAbiParams = [
+  { type: "address" },
+  { type: "address" },
+  { type: "address" },
+  { type: "uint256" },
+  { type: "bytes32" },
+] as const;
+
+export const DEMO_XYC_SALT: Hex = keccak256(stringToHex("aqua-studio-amm-v1"));
+export const DEMO_XYC_FEE_BPS = BigInt(30);
+
+export function demoXycStrategy(net: NetworkConfig, maker: Address) {
+  const [token0, token1] =
+    net.collateral.address.toLowerCase() < net.strike.address.toLowerCase()
+      ? [net.collateral.address, net.strike.address]
+      : [net.strike.address, net.collateral.address];
+  return {
+    maker,
+    token0,
+    token1,
+    feeBps: DEMO_XYC_FEE_BPS,
+    salt: DEMO_XYC_SALT,
+  };
+}
+
+export type XycStrategy = ReturnType<typeof demoXycStrategy>;
+
+export function demoXycStrategyHash(net: NetworkConfig, maker: Address): Hex {
+  const s = demoXycStrategy(net, maker);
+  return keccak256(encodeAbiParameters(xycStrategyAbiParams, [s.maker, s.token0, s.token1, s.feeBps, s.salt]));
+}
+
+export function encodeXycStrategy(s: XycStrategy): Hex {
+  return encodeAbiParameters([{ type: "tuple", components: guardedXycStrategyComponents }], [s]);
+}
+
+// Default AMM seed liquidity for the ShipPanel's AMM leg: 1 collateral unit
+// matched with a 2000:1 strike amount (mirrors the demo call's strike price),
+// ordered to line up with demoXycStrategy's sorted token0/token1.
+export function demoXycSeedAmounts(net: NetworkConfig): [bigint, bigint] {
+  const collateralAmt = parseUnits("1", net.collateral.decimals);
+  const strikeAmt = parseUnits("2000", net.strike.decimals);
+  return net.collateral.address.toLowerCase() < net.strike.address.toLowerCase()
+    ? [collateralAmt, strikeAmt]
+    : [strikeAmt, collateralAmt];
 }

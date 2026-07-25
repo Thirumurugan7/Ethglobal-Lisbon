@@ -100,7 +100,7 @@ export const solvencyGuardAbi = [
 ] as const;
 
 // CoveredCallApp.Strategy: { maker, collateral, strikeAsset, notional, strike, premium, expiry, salt }
-const coveredCallStrategyComponents = [
+export const coveredCallStrategyComponents = [
   { name: "maker", type: "address" },
   { name: "collateral", type: "address" },
   { name: "strikeAsset", type: "address" },
@@ -139,7 +139,7 @@ export const coveredCallAppAbi = [
 ] as const;
 
 // GuardedXYCApp.Strategy: { maker, token0, token1, feeBps, salt }
-const guardedXycStrategyComponents = [
+export const guardedXycStrategyComponents = [
   { name: "maker", type: "address" },
   { name: "token0", type: "address" },
   { name: "token1", type: "address" },
