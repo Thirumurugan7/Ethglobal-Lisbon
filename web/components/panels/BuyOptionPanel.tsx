@@ -128,7 +128,7 @@ export function BuyOptionPanel({ net }: { net: NetworkConfig }) {
           <TxStatus hash={exercise.data} net={net} />
         </>
       ) : (
-        <p style={styles.hint}>No option series minted yet — tokenize the call first (panel 5).</p>
+        <p style={styles.hint}>No option series minted yet — use “Tokenize + sell” above first.</p>
       )}
     </div>
   );

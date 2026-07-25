@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { PositionDashboard } from "@/components/PositionDashboard";
 import { ForkControls } from "@/components/ForkControls";
@@ -14,120 +14,236 @@ import { TokenizePanel } from "@/components/panels/TokenizePanel";
 import { TradeAmmPanel } from "@/components/panels/TradeAmmPanel";
 import { useNetwork } from "@/app/network-context";
 
-function Flow({ tag, title, blurb, children }: { tag: string; title: string; blurb: string; children: ReactNode }) {
-  return (
-    <section style={styles.flow}>
-      <div style={styles.flowHead}>
-        <span style={styles.tag}>{tag}</span>
-        <h2 style={styles.flowTitle}>{title}</h2>
-      </div>
-      <p style={styles.blurb}>{blurb}</p>
-      <div style={styles.grid}>{children}</div>
-    </section>
-  );
-}
+type FlowKey = "call" | "amm" | "tok";
 
 export default function Home() {
   const { net } = useNetwork();
+  const [flow, setFlow] = useState<FlowKey>("call");
+
+  const flows: Record<FlowKey, { label: string; sub: string; blurb: ReactNode; panels: ReactNode }> = {
+    call: {
+      label: "Covered Call",
+      sub: "sell an option",
+      blurb: "Back an option with your coins, sell it for a premium (locks 1 coin), and the buyer exercises it later.",
+      panels: (
+        <>
+          <ShipPanel net={net} only="call" />
+          <SellCallPanel net={net} />
+          <ExercisePanel net={net} />
+        </>
+      ),
+    },
+    amm: {
+      label: "Guarded AMM",
+      sub: "run a swap pool",
+      blurb: (
+        <>
+          Seed a swap pool on your coins and earn fees. The SolvencyGuard permits pulls only up to what you haven&apos;t
+          promised elsewhere — <strong>ship a call in the same session, then over-pull here to watch the guard block it.</strong>
+        </>
+      ),
+      panels: (
+        <>
+          <ShipPanel net={net} only="amm" />
+          <TradeAmmPanel net={net} />
+        </>
+      ),
+    },
+    tok: {
+      label: "Tokenized Option",
+      sub: "mint a tradeable ERC-20",
+      blurb: "The option as a fungible ERC-20 anyone can hold, resell, or redeem — settled through Aqua on exercise.",
+      panels: (
+        <>
+          <TokenizePanel net={net} />
+          <BuyOptionPanel net={net} />
+        </>
+      ),
+    },
+  };
+
+  const active = flows[flow];
 
   return (
-    <main style={{ padding: "3rem", fontFamily: "system-ui, sans-serif", maxWidth: "1240px" }}>
-      <h1>Aqua Shared-Collateral Studio</h1>
-      <p style={{ color: "var(--muted)", maxWidth: "720px", marginTop: "0.6rem", fontSize: "0.98rem" }}>
-        One pool of collateral, staying in your wallet, backs several strategies at once — a covered call, an AMM, a
-        tokenized option — with a SolvencyGuard that makes over-commitment impossible. Three independent flows below;
-        the headline is running two of them on the <em>same</em> coins.
-      </p>
+    <>
+      <header style={s.appbar}>
+        <div style={s.brand}>
+          <span style={s.logo}>◇</span>
+          <div>
+            <div style={s.brandName}>Aqua Studio</div>
+            <div style={s.brandSub}>Shared-collateral strategies</div>
+          </div>
+        </div>
+        <div style={s.headerRight}>
+          <NetworkSwitcher />
+          <ConnectButton showBalance={false} chainStatus="icon" accountStatus="address" />
+        </div>
+      </header>
 
-      <div style={styles.header}>
-        <NetworkSwitcher />
-        <ConnectButton />
-      </div>
+      <main style={s.container}>
+        <PositionDashboard network={net} />
 
-      <MintControls net={net} />
-      <PositionDashboard network={net} />
+        <details style={s.setup}>
+          <summary style={s.setupSummary}>
+            <span>⚙ &nbsp;Testnet setup</span>
+            <span style={s.setupHint}>mint tokens · fund the demo taker · new position</span>
+          </summary>
+          <div style={{ marginTop: "1rem" }}>
+            <MintControls net={net} />
+          </div>
+        </details>
 
-      <Flow
-        tag="Flow A"
-        title="Covered Call — a private option you sell"
-        blurb="Back the option with coins, sell it for a premium (locks 1 coin), then the buyer exercises (frees it). Runs on its own."
-      >
-        <ShipPanel net={net} only="call" />
-        <SellCallPanel net={net} />
-        <ExercisePanel net={net} />
-      </Flow>
+        <section style={s.actions}>
+          <div style={s.actionsHead}>
+            <h2 style={s.actionsTitle}>Strategies</h2>
+            <div style={s.segmented} role="tablist">
+              {(Object.keys(flows) as FlowKey[]).map((key) => {
+                const isActive = key === flow;
+                return (
+                  <button
+                    key={key}
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setFlow(key)}
+                    style={isActive ? s.segActive : s.seg}
+                  >
+                    <span style={s.segLabel}>{flows[key].label}</span>
+                    <span style={{ ...s.segSub, opacity: isActive ? 0.85 : 0.6 }}>{flows[key].sub}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-      <Flow
-        tag="Flow B"
-        title="Guarded AMM — a mini-exchange on your coins"
-        blurb="Seed a swap pool, let a taker trade against it (you earn the fee). The guard permits pulls only up to what you haven't promised elsewhere. Needs 'Fund demo taker' in setup."
-      >
-        <ShipPanel net={net} only="amm" />
-        <TradeAmmPanel net={net} />
-      </Flow>
+          <p style={s.flowBlurb}>{active.blurb}</p>
+          <div style={s.grid}>{active.panels}</div>
+        </section>
 
-      <div style={styles.headline}>
-        ★ <strong>The headline:</strong> ship <em>both</em> Flow A&apos;s call leg and Flow B&apos;s AMM leg on the same
-        coins, sell the call, then over-pull the AMM — the guard blocks it, because those coins are promised to the
-        option. That&apos;s the whole thesis: one pile of collateral, two income streams, provably safe.
-      </div>
+        <ForkControls net={net} />
 
-      <Flow
-        tag="Flow C"
-        title="Tokenized Option — the option as a tradeable ERC-20"
-        blurb="Fully independent (separate contract). One panel ships + sells + mints the option token; a holder can exercise it. This is what feeds the SwapVM secondary market."
-      >
-        <TokenizePanel net={net} />
-        <BuyOptionPanel net={net} />
-      </Flow>
-
-      <ForkControls net={net} />
-    </main>
+        <footer style={s.footer}>
+          One pool of collateral, staying in your wallet, backs every strategy above at once — the SolvencyGuard makes
+          over-commitment impossible.
+        </footer>
+      </main>
+    </>
   );
 }
 
-const styles: Record<string, CSSProperties> = {
-  header: {
+const s: Record<string, CSSProperties> = {
+  appbar: {
+    position: "sticky",
+    top: 0,
+    zIndex: 20,
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
-    flexWrap: "wrap",
     gap: "1rem",
-    margin: "1.5rem 0 2rem 0",
+    flexWrap: "wrap",
+    padding: "0.9rem 1.5rem",
+    borderBottom: "1px solid var(--border)",
+    background: "color-mix(in srgb, var(--bg) 82%, transparent)",
+    backdropFilter: "blur(10px)",
   },
-  flow: {
+  brand: { display: "flex", alignItems: "center", gap: "0.7rem" },
+  logo: {
+    fontSize: "1.5rem",
+    lineHeight: 1,
+    color: "var(--accent)",
+  },
+  brandName: { fontWeight: 700, fontSize: "1.02rem", letterSpacing: "-0.01em" },
+  brandSub: { fontSize: "0.75rem", color: "var(--muted)" },
+  headerRight: { display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" },
+  container: {
+    maxWidth: "1080px",
+    margin: "0 auto",
+    padding: "2rem 1.5rem 4rem",
+    display: "flex",
+    flexDirection: "column",
+    gap: "1.5rem",
+  },
+  setup: {
     border: "1px solid var(--border)",
-    borderRadius: "18px",
-    padding: "1.4rem 1.6rem 1.6rem",
-    margin: "1.75rem 0",
+    borderRadius: "var(--radius)",
+    background: "var(--surface)",
+    padding: "0.9rem 1.1rem",
+    boxShadow: "var(--shadow-sm)",
+  },
+  setupSummary: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "1rem",
+    cursor: "pointer",
+    fontWeight: 600,
+    fontSize: "0.9rem",
+    listStyle: "none",
+  },
+  setupHint: { fontSize: "0.78rem", color: "var(--muted)", fontWeight: 400 },
+  actions: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "1rem",
+  },
+  actionsHead: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "1rem",
+    flexWrap: "wrap",
+  },
+  actionsTitle: { fontSize: "1.1rem", fontWeight: 700, margin: 0 },
+  segmented: {
+    display: "flex",
+    gap: "0.3rem",
+    padding: "0.3rem",
+    borderRadius: "12px",
     background: "var(--surface-2)",
+    border: "1px solid var(--border)",
+    flexWrap: "wrap",
   },
-  flowHead: { display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" },
-  tag: {
-    fontSize: "0.68rem",
+  seg: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "flex-start",
+    lineHeight: 1.15,
+    padding: "0.45rem 0.85rem",
+    border: "none",
+    borderRadius: "9px",
+    background: "transparent",
+    color: "var(--muted)",
+    cursor: "pointer",
+    fontWeight: 600,
+  },
+  segActive: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "flex-start",
+    lineHeight: 1.15,
+    padding: "0.45rem 0.85rem",
+    border: "none",
+    borderRadius: "9px",
+    background: "var(--surface)",
+    color: "var(--text)",
+    cursor: "pointer",
     fontWeight: 700,
-    letterSpacing: "0.07em",
-    textTransform: "uppercase",
-    color: "var(--accent-contrast)",
-    background: "linear-gradient(135deg, var(--accent), var(--accent-2))",
-    borderRadius: "999px",
-    padding: "0.25rem 0.65rem",
+    boxShadow: "var(--shadow-sm)",
   },
-  flowTitle: { fontSize: "1.15rem", margin: 0, fontWeight: 700 },
-  blurb: { color: "var(--muted)", fontSize: "0.9rem", margin: "0.6rem 0 1.2rem", maxWidth: "780px", lineHeight: 1.5 },
+  segLabel: { fontSize: "0.85rem" },
+  segSub: { fontSize: "0.68rem", fontWeight: 500 },
+  flowBlurb: { color: "var(--muted)", fontSize: "0.9rem", margin: 0, maxWidth: "760px", lineHeight: 1.55 },
   grid: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
     gap: "1.1rem",
   },
-  headline: {
-    border: "1px solid var(--info-border)",
-    background: "var(--info-bg)",
-    borderRadius: "16px",
-    padding: "1.15rem 1.45rem",
-    margin: "1.75rem 0",
-    color: "var(--info)",
-    fontSize: "0.95rem",
+  footer: {
+    marginTop: "1rem",
+    paddingTop: "1.5rem",
+    borderTop: "1px solid var(--border)",
+    color: "var(--muted)",
+    fontSize: "0.85rem",
     lineHeight: 1.55,
+    maxWidth: "760px",
   },
 };

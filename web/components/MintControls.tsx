@@ -68,81 +68,98 @@ export function MintControls({ net }: { net: NetworkConfig }) {
   }
 
   return (
-    <div style={styles.card}>
-      <div style={styles.banner}>
-        Step 0 — mint test tokens. These are public-mint mock tokens; you must hold real {net.collateral.symbol} /{" "}
-        {net.strike.symbol} before shipping (Aqua ships a virtual balance, the guard checks your real balance).
+    <div style={styles.wrap}>
+      <div style={styles.group}>
+        <div style={styles.label}>1 · Wallet tokens</div>
+        <p style={styles.desc}>
+          Public-mint test tokens. You must hold real {net.collateral.symbol} / {net.strike.symbol} before shipping —
+          Aqua allocates a virtual balance but the guard checks your real balance.
+        </p>
+        <div style={styles.row}>
+          <button style={styles.button} disabled={!address || mintCollateral.isPending} onClick={doMintCollateral}>
+            {mintCollateral.isPending ? "minting…" : `Mint ${COLLATERAL_MINT} ${net.collateral.symbol}`}
+          </button>
+          <button style={styles.button} disabled={!address || mintStrike.isPending} onClick={doMintStrike}>
+            {mintStrike.isPending ? "minting…" : `Mint ${STRIKE_MINT} ${net.strike.symbol}`}
+          </button>
+        </div>
+        {mintCollateral.error && <div style={styles.error}>{mintCollateral.error.message}</div>}
+        <TxStatus hash={mintCollateral.data} net={net} />
+        {mintStrike.error && <div style={styles.error}>{mintStrike.error.message}</div>}
+        <TxStatus hash={mintStrike.data} net={net} />
       </div>
-      <div style={styles.row}>
-        <button style={styles.button} disabled={!address || mintCollateral.isPending} onClick={doMintCollateral}>
-          {mintCollateral.isPending ? "minting…" : `Mint ${COLLATERAL_MINT} ${net.collateral.symbol}`}
-        </button>
-        <button style={styles.button} disabled={!address || mintStrike.isPending} onClick={doMintStrike}>
-          {mintStrike.isPending ? "minting…" : `Mint ${STRIKE_MINT} ${net.strike.symbol}`}
-        </button>
-      </div>
-      {mintCollateral.error && <div style={styles.error}>{mintCollateral.error.message}</div>}
-      <TxStatus hash={mintCollateral.data} net={net} />
-      {mintStrike.error && <div style={styles.error}>{mintStrike.error.message}</div>}
-      <TxStatus hash={mintStrike.data} net={net} />
 
-      <div style={styles.banner}>
-        For the AMM panel (3): fund the demo taker so it can pay for swaps. Two txs — {net.collateral.symbol} +{" "}
-        {net.strike.symbol} to the UITaker.
+      <div style={styles.group}>
+        <div style={styles.label}>2 · Demo taker (for the AMM)</div>
+        <p style={styles.desc}>
+          Funds the stand-in counterparty so it can pay for swaps against your pool. Only needed for the Guarded AMM.
+        </p>
+        <div style={styles.row}>
+          <button
+            style={styles.button}
+            disabled={!address || fundTakerC.isPending || fundTakerS.isPending}
+            onClick={doFundTaker}
+          >
+            {fundTakerC.isPending || fundTakerS.isPending ? "funding…" : "Fund demo taker"}
+          </button>
+        </div>
+        {fundTakerC.error && <div style={styles.error}>{fundTakerC.error.message}</div>}
+        <TxStatus hash={fundTakerC.data} net={net} />
+        {fundTakerS.error && <div style={styles.error}>{fundTakerS.error.message}</div>}
+        <TxStatus hash={fundTakerS.data} net={net} />
       </div>
-      <div style={styles.row}>
-        <button
-          style={styles.button}
-          disabled={!address || fundTakerC.isPending || fundTakerS.isPending}
-          onClick={doFundTaker}
-        >
-          {fundTakerC.isPending || fundTakerS.isPending ? "funding…" : "Fund demo taker"}
-        </button>
-      </div>
-      {fundTakerC.error && <div style={styles.error}>{fundTakerC.error.message}</div>}
-      <TxStatus hash={fundTakerC.data} net={net} />
-      {fundTakerS.error && <div style={styles.error}>{fundTakerS.error.message}</div>}
-      <TxStatus hash={fundTakerS.data} net={net} />
 
-      <div style={styles.banner}>
-        Each option/AMM identity can be run through its lifecycle once (Aqua strategies are immutable). Start a fresh,
-        collision-free demo identity anytime:
-      </div>
-      <div style={styles.row}>
-        <button
-          style={styles.button}
-          onClick={() => {
-            resetDemoSalt();
-            window.location.reload();
-          }}
-        >
-          ↺ New position (fresh identity)
-        </button>
+      <div style={styles.group}>
+        <div style={styles.label}>Reset</div>
+        <p style={styles.desc}>
+          Each option/AMM identity runs through its lifecycle once (Aqua strategies are immutable). Start a fresh,
+          collision-free identity anytime.
+        </p>
+        <div style={styles.row}>
+          <button
+            style={styles.buttonGhost}
+            onClick={() => {
+              resetDemoSalt();
+              window.location.reload();
+            }}
+          >
+            ↺ New position (fresh identity)
+          </button>
+        </div>
       </div>
     </div>
   );
 }
 
 const styles: Record<string, CSSProperties> = {
-  card: {
-    border: "1px solid var(--info-border)",
-    background: "var(--info-bg)",
-    borderRadius: "var(--radius)",
-    padding: "1.25rem",
-    marginBottom: "1.5rem",
-    display: "flex",
-    flexDirection: "column",
-    gap: "0.75rem",
+  wrap: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "1.25rem" },
+  group: { display: "flex", flexDirection: "column", gap: "0.5rem" },
+  label: {
+    fontSize: "0.72rem",
+    fontWeight: 700,
+    letterSpacing: "0.04em",
+    textTransform: "uppercase",
+    color: "var(--muted)",
   },
-  banner: { fontSize: "0.85rem", color: "var(--info)", fontWeight: 600, lineHeight: 1.5 },
-  row: { display: "flex", gap: "0.5rem", flexWrap: "wrap" },
+  desc: { fontSize: "0.8rem", color: "var(--muted)", lineHeight: 1.5, margin: 0 },
+  row: { display: "flex", gap: "0.5rem", flexWrap: "wrap", marginTop: "0.15rem" },
   button: {
-    padding: "0.5rem 0.95rem",
+    padding: "0.5rem 0.9rem",
     borderRadius: "10px",
     border: "1px solid var(--accent)",
-    background: "var(--surface)",
+    background: "var(--accent-soft)",
     color: "var(--accent)",
-    fontSize: "0.85rem",
+    fontSize: "0.83rem",
+    fontWeight: 600,
+    cursor: "pointer",
+  },
+  buttonGhost: {
+    padding: "0.5rem 0.9rem",
+    borderRadius: "10px",
+    border: "1px solid var(--border-strong)",
+    background: "var(--surface)",
+    color: "var(--text)",
+    fontSize: "0.83rem",
     fontWeight: 600,
     cursor: "pointer",
   },

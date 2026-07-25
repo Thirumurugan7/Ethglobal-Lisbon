@@ -87,8 +87,12 @@ export function PositionDashboard({ network }: { network: NetworkConfig }) {
   if (!enabled) {
     return (
       <div style={styles.card}>
-        <p style={{ margin: 0, color: "var(--muted)" }}>
-          Connect a wallet to view your shared-collateral position on {network.name}.
+        <div style={styles.headRow}>
+          <h2 style={styles.title}>Your Position</h2>
+          <span style={styles.netBadge}>{network.name}</span>
+        </div>
+        <p style={{ margin: "0.5rem 0 0", color: "var(--muted)" }}>
+          Connect a wallet to view your shared-collateral position.
         </p>
       </div>
     );
@@ -98,60 +102,67 @@ export function PositionDashboard({ network }: { network: NetworkConfig }) {
   const headroomVal = headroom.data ?? BigInt(0);
   const total = reservedVal + headroomVal;
   const pct = total === BigInt(0) ? 0 : Number((reservedVal * BigInt(10_000)) / total) / 100;
+  const cSym = network.collateral.symbol;
+  const cDec = network.collateral.decimals;
 
   return (
     <div style={styles.card}>
-      <h2 style={styles.h2}>Position — {network.name}</h2>
-
-      <div style={styles.grid}>
-        <Stat label={`Wallet ${network.collateral.symbol}`} value={fmt(collateralBalance.data, network.collateral.decimals)} />
-        <Stat label={`Wallet ${network.strike.symbol}`} value={fmt(strikeBalance.data, network.strike.decimals)} />
-        <Stat label="Reserved" value={`${fmt(reservedVal, network.collateral.decimals)} ${network.collateral.symbol}`} />
-        <Stat label="Headroom" value={`${fmt(headroomVal, network.collateral.decimals)} ${network.collateral.symbol}`} />
+      <div style={styles.headRow}>
+        <div style={styles.titleWrap}>
+          <span style={styles.liveDot} />
+          <h2 style={styles.title}>Your Position</h2>
+        </div>
+        <span style={styles.netBadge}>{network.name}</span>
       </div>
 
-      <div style={{ marginTop: "1.5rem" }}>
-        <div style={styles.barLabel}>
-          <span>
-            Reserved {fmt(reservedVal, network.collateral.decimals)} {network.collateral.symbol}
-          </span>
-          <span>
-            Headroom {fmt(headroomVal, network.collateral.decimals)} {network.collateral.symbol}
-          </span>
+      <div style={styles.tiles}>
+        <Tile label={`Wallet ${cSym}`} value={fmt(collateralBalance.data, cDec)} accent />
+        <Tile label={`Wallet ${network.strike.symbol}`} value={fmt(strikeBalance.data, network.strike.decimals)} />
+        <Tile label="Reserved" value={fmt(reservedVal, cDec)} unit={cSym} />
+        <Tile label="Free (headroom)" value={fmt(headroomVal, cDec)} unit={cSym} good />
+      </div>
+
+      <div style={styles.gaugeWrap}>
+        <div style={styles.gaugeLabels}>
+          <span style={styles.gaugeReserved}>■ Reserved {fmt(reservedVal, cDec)}</span>
+          <span style={styles.gaugePct}>{pct.toFixed(1)}% committed</span>
+          <span style={styles.gaugeFree}>Free {fmt(headroomVal, cDec)} ■</span>
         </div>
         <div style={styles.barTrack}>
           <div style={{ ...styles.barFill, width: `${pct}%` }} />
         </div>
-        <div style={{ fontSize: "0.8rem", color: "var(--muted)", marginTop: "0.35rem" }}>
-          {pct.toFixed(1)}% of shared collateral reserved
+        <div style={styles.gaugeCaption}>
+          The guard blocks any withdrawal that would drop your wallet below the reserved amount.
         </div>
       </div>
 
-      <div style={{ marginTop: "1.5rem" }}>
-        <h3 style={styles.h3}>Demo option series</h3>
-        {hasOptionSeries ? (
-          <Stat
-            label="Option tokens outstanding"
-            value={fmt(optionSupply.data, optionDecimals.data ?? network.collateral.decimals)}
-          />
-        ) : (
-          <p style={{ margin: 0, color: "var(--faint)", fontSize: "0.9rem" }}>No option series minted yet for the demo strategy.</p>
-        )}
-      </div>
-
-      <div style={{ marginTop: "1rem", fontSize: "0.8rem", color: "var(--faint)" }}>
-        Shipped to CoveredCall (demo strategy): {fmt(shipped.data ? shipped.data[0] : undefined, network.collateral.decimals)}{" "}
-        {network.collateral.symbol}
+      <div style={styles.meta}>
+        <span style={styles.metaItem}>
+          Shipped to call:{" "}
+          <strong style={styles.metaStrong}>
+            {fmt(shipped.data ? shipped.data[0] : undefined, cDec)} {cSym}
+          </strong>
+        </span>
+        <span style={styles.metaDivider} />
+        <span style={styles.metaItem}>
+          Option tokens:{" "}
+          <strong style={styles.metaStrong}>
+            {hasOptionSeries ? fmt(optionSupply.data, optionDecimals.data ?? cDec) : "—"}
+          </strong>
+        </span>
       </div>
     </div>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Tile({ label, value, unit, accent, good }: { label: string; value: string; unit?: string; accent?: boolean; good?: boolean }) {
   return (
-    <div>
-      <div style={styles.statLabel}>{label}</div>
-      <div style={styles.statValue}>{value}</div>
+    <div style={{ ...styles.tile, ...(accent ? styles.tileAccent : null) }}>
+      <div style={styles.tileLabel}>{label}</div>
+      <div style={{ ...styles.tileValue, ...(good ? { color: "var(--success)" } : null) }}>
+        {value}
+        {unit ? <span style={styles.tileUnit}> {unit}</span> : null}
+      </div>
     </div>
   );
 }
@@ -159,49 +170,69 @@ function Stat({ label, value }: { label: string; value: string }) {
 const styles: Record<string, CSSProperties> = {
   card: {
     border: "1px solid var(--border)",
-    borderRadius: "var(--radius)",
-    padding: "1.75rem",
+    borderRadius: "18px",
+    padding: "1.5rem 1.6rem",
     background: "var(--surface)",
     boxShadow: "var(--shadow)",
   },
-  h2: {
-    margin: "0 0 1.25rem 0",
-    fontSize: "1.15rem",
-    fontWeight: 700,
+  headRow: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.2rem" },
+  titleWrap: { display: "flex", alignItems: "center", gap: "0.55rem" },
+  liveDot: {
+    width: "8px",
+    height: "8px",
+    borderRadius: "50%",
+    background: "var(--success)",
+    boxShadow: "0 0 0 3px color-mix(in srgb, var(--success) 25%, transparent)",
   },
-  h3: {
-    margin: "0 0 0.5rem 0",
-    fontSize: "0.95rem",
-    color: "var(--muted)",
+  title: { fontSize: "1.05rem", fontWeight: 700, margin: 0 },
+  netBadge: {
+    fontSize: "0.72rem",
+    fontWeight: 600,
+    color: "var(--accent)",
+    background: "var(--accent-soft)",
+    borderRadius: "999px",
+    padding: "0.25rem 0.7rem",
   },
-  grid: {
+  tiles: {
     display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))",
-    gap: "1rem",
+    gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
+    gap: "0.7rem",
   },
-  statLabel: {
+  tile: {
+    border: "1px solid var(--border)",
+    borderRadius: "12px",
+    padding: "0.85rem 0.95rem",
+    background: "var(--surface-2)",
+  },
+  tileAccent: {
+    background: "linear-gradient(160deg, var(--accent-soft), transparent)",
+    borderColor: "color-mix(in srgb, var(--accent) 30%, var(--border))",
+  },
+  tileLabel: {
     fontSize: "0.7rem",
     color: "var(--faint)",
     textTransform: "uppercase",
     letterSpacing: "0.05em",
     fontWeight: 600,
   },
-  statValue: {
-    fontSize: "1.35rem",
-    fontWeight: 700,
-    marginTop: "0.15rem",
-    letterSpacing: "-0.01em",
-  },
-  barLabel: {
+  tileValue: { fontSize: "1.4rem", fontWeight: 700, marginTop: "0.2rem", letterSpacing: "-0.02em" },
+  tileUnit: { fontSize: "0.8rem", fontWeight: 600, color: "var(--muted)" },
+  gaugeWrap: { marginTop: "1.4rem" },
+  gaugeLabels: {
     display: "flex",
     justifyContent: "space-between",
-    fontSize: "0.8rem",
-    color: "var(--muted)",
-    marginBottom: "0.4rem",
+    alignItems: "baseline",
+    fontSize: "0.78rem",
+    marginBottom: "0.45rem",
+    gap: "0.5rem",
+    flexWrap: "wrap",
   },
+  gaugeReserved: { color: "var(--accent)", fontWeight: 600 },
+  gaugeFree: { color: "var(--muted)", fontWeight: 600 },
+  gaugePct: { color: "var(--text)", fontWeight: 700 },
   barTrack: {
     width: "100%",
-    height: "16px",
+    height: "18px",
     borderRadius: "999px",
     background: "var(--surface-2)",
     border: "1px solid var(--border)",
@@ -211,6 +242,21 @@ const styles: Record<string, CSSProperties> = {
     height: "100%",
     background: "linear-gradient(90deg, var(--accent), var(--accent-2))",
     borderRadius: "999px",
-    transition: "width 300ms ease",
+    transition: "width 350ms ease",
   },
+  gaugeCaption: { fontSize: "0.76rem", color: "var(--faint)", marginTop: "0.5rem" },
+  meta: {
+    display: "flex",
+    alignItems: "center",
+    gap: "1rem",
+    marginTop: "1.4rem",
+    paddingTop: "1rem",
+    borderTop: "1px solid var(--border)",
+    fontSize: "0.82rem",
+    color: "var(--muted)",
+    flexWrap: "wrap",
+  },
+  metaItem: {},
+  metaStrong: { color: "var(--text)" },
+  metaDivider: { width: "1px", height: "1rem", background: "var(--border)" },
 };

@@ -48,8 +48,8 @@ export function SellCallPanel({ net }: { net: NetworkConfig }) {
     <div style={styles.card}>
       <h3 style={styles.h3}>Sell the call (collect premium)</h3>
       <p style={styles.hint}>
-        Requires the call leg shipped first (panel 1). Pays premium in {net.strike.symbol} to the maker — in this
-        single-wallet demo that&apos;s the same address, so it&apos;s a self-transfer.
+        Requires the call collateral shipped first. Pays the premium to the maker; in this single-wallet demo that&apos;s
+        your own address, so it&apos;s a self-transfer.
       </p>
 
       {strategy && (
@@ -81,7 +81,7 @@ export function SellCallPanel({ net }: { net: NetworkConfig }) {
       {approve.error && <div style={styles.errorBox}>{formatError(approve.error)}</div>}
       <TxStatus hash={approve.data} net={net} />
       {buy.error && (
-        <div style={styles.errorBox}>Buy failed — did you ship the call leg first (panel 1)? {formatError(buy.error)}</div>
+        <div style={styles.errorBox}>Buy failed — did you ship the call collateral first? {formatError(buy.error)}</div>
       )}
       <TxStatus hash={buy.data} net={net} />
     </div>

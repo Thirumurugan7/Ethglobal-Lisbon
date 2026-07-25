@@ -55,7 +55,7 @@ export function ExercisePanel({ net }: { net: NetworkConfig }) {
   return (
     <div style={styles.card}>
       <h3 style={styles.h3}>Exercise the call</h3>
-      <p style={styles.hint}>Pay strike to pull collateral out. Requires the call bought first (panel 2).</p>
+      <p style={styles.hint}>Pay the strike to pull the collateral out. Requires the call to have been sold first.</p>
 
       <div style={styles.row}>
         <label style={styles.field}>

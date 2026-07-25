@@ -153,6 +153,22 @@ input:focus {
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
+summary {
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::after {
+  content: "▸";
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+details[open] summary::after {
+  transform: rotate(90deg);
+  display: inline-block;
+}
+
 ::selection {
   background: var(--accent-soft);
 }
