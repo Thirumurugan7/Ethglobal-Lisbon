@@ -95,8 +95,20 @@ Stated plainly rather than buried:
 
 ## What's built
 
-Everything below runs today. Deployment specifics are in
-[`DEPLOYMENT.md`](DEPLOYMENT.md).
+Everything below runs today, against live contracts and the live 0G network.
+Deployment specifics are in [`DEPLOYMENT.md`](DEPLOYMENT.md).
+
+**The stack, and what each layer actually does:**
+
+| Layer | Role | Evidence it works |
+|---|---|---|
+| **Ethereum Sepolia** | the truth: Aqua, the guard, the three strategy apps | 9 contracts live; 18.4M gas of agent transactions |
+| **0G Compute** | every AI decision — risk advice and agent policy | 32 inference calls, provider `0xa48f0128…`, TeeTLS-attested |
+| **0G Storage** | the agent's memory — every episode, content-addressed | 30 episodes archived and re-fetched by root hash |
+| **0G Chain** | implicit — each storage write is a Galileo transaction | visible on `chainscan-galileo.0g.ai` |
+
+The two chains stay separate on purpose: **Sepolia is read-only truth, 0G is the
+AI/storage sidecar.** No bridging, no two-chain signing for a trade.
 
 ### Contracts (Sepolia, live)
 
@@ -140,33 +152,120 @@ It advises only; it never moves funds. The guard remains the authority.
 
 ### 0G Compute + 0G Storage — the autonomous agent (`/agent`)
 
-A self-improving agent modelled on [karpathy/autoresearch](https://github.com/karpathy/autoresearch):
-propose → execute → score → keep-or-discard, repeated.
+A self-improving agent modelled on [karpathy/autoresearch](https://github.com/karpathy/autoresearch).
+Autoresearch's loop is: edit the artifact → run for a fixed budget → score with
+one objective metric → keep or discard → repeat. Here the artifact is a
+**policy**, the run is an **episode on Sepolia**, and the metric is **read from
+the SolvencyGuard**.
 
-- **Thinks** on 0G Compute: proposes a policy from the history of past episodes
-  and their scores.
-- **Acts** on Sepolia with its own funded wallet — mint, approve, ship, sell,
-  seed the AMM, pull collateral, settle. No human in the loop once launched.
-- **Scores** from chain state only: capital efficiency, headroom discipline,
-  bounded premium and fee terms, minus a penalty per revert. Unfakeable, because
-  `totalReserved` only rises if the guard actually admitted a reservation.
-- **Remembers** on 0G Storage: every episode is uploaded and linked to the
-  previous root hash, so the lineage is a replayable, content-addressed history.
-  Each write is itself a transaction on 0G Galileo.
-- **Explores**: an explore/exploit schedule with plateau detection, because a
-  pure "beat your best" loop converges on the incumbent and stops learning.
+| autoresearch | this agent |
+|---|---|
+| `train.py` (evolving artifact) | the policy: 5 numbers + a rationale |
+| `program.md` (fixed instructions) | `PROTOCOL_BRIEF` in `web/lib/agent/protocol.ts` |
+| 5-minute training run | one episode: ~7 Sepolia transactions, 81–97 s |
+| `val_bpb` (objective score) | capital efficiency read from the guard |
+| keep or discard | adopted only if it beats the best so far |
 
-Protocol rules are enforced in code, not just prompted (`web/lib/agent/protocol.ts`):
-the position is derived from chain state rather than assumed, reservations are
-pre-checked against headroom before gas is spent, and AMM pulls are capped at
-headroom.
+**One episode, exactly as it runs:**
 
-Multiple agents can run at once. They cannot share a wallet — `totalReserved` is
-global per maker, so agents on one address would consume each other's headroom —
-so each gets its own address and its own funding.
+```
+MINT_TOKENS → MINT_TOKENS → SETTLE_PREVIOUS → SHIP_CALL
+            → SELL_CALL → SHIP_AMM → AMM_PULL
+```
 
-Measured: score climbed **137.80 → 142.46**, capital efficiency **86.7% → 90.9%**,
-with every improvement arriving on an EXPLORE episode.
+`SETTLE_PREVIOUS` exercises the prior episode's call to release its reservation.
+Without it `totalReserved` grows without bound and every later episode is scored
+in an environment it did not cause.
+
+**Scoring** — every term comes from chain state at one pinned block:
+
+```
+score = 100 × capital efficiency   (reserved / walletBalance)
+      +  50 × headroom discipline  (peaks near 90% utilisation)
+      + 100 × premium ratio        (capped at 0.15)
+      + 100 × amm fees             (capped at 0.10)
+      −  Σ revert penalties        (InsufficientHeadroom = −40)
+```
+
+Capital efficiency was chosen over "premium captured" because the agent is its
+own counterparty on `buy()` — a self-dealt premium nets to zero and could be set
+arbitrarily high. `totalReserved` only rises if the guard **admitted** the
+reservation, so the score cannot be talked up.
+
+**Protocol rules are enforced in code, not prompted** (`web/lib/agent/protocol.ts`):
+`readPosition()` derives the lifecycle step from chain state rather than assuming
+it, `canReserve()` pre-checks headroom before gas is spent, and `capPull()` caps
+AMM pulls at headroom.
+
+**Exploration** — a pure "beat your best" loop converges on the incumbent and
+stops learning; that was observed directly (three identical policies in a row).
+`explore.ts` adds EXPLOIT / EXPLORE / ESCAPE modes with plateau detection.
+
+**Multi-agent** — several agents can run at once, each with its own wallet.
+They cannot share one: `totalReserved` is global per maker, so agents on a single
+address would consume each other's headroom and both scores would be meaningless.
+
+#### Measured results
+
+A snapshot at **32 episodes** on one agent. The agent keeps running, so the
+counts below drift upward; the score and efficiency figures are the ones that
+matter and they have been stable since episode 9.
+
+| | |
+|---|---|
+| Agent wallet | `0x954Bd97286D0c95fF799364EA9C9e6D30a3aF676` |
+| Episodes run | 32 · **30 archived to 0G Storage** |
+| Best score | `−20.00` → **`142.46`** |
+| Capital efficiency | 86.7% → **90.9%** |
+| Mode split | 18 EXPLOIT · 9 EXPLORE · 5 seed |
+| Sepolia gas used | 19,082,483 |
+| 0G Compute spend | 0.0578 0G across 32 calls (~0.0018 0G each) |
+| 0G Compute provider | `0xa48f01287233509FD694a22Bf840225062E67836` (`qwen2.5-omni`, TeeTLS/TDX) |
+
+The 2 unarchived episodes are 15 and 16, which ran during a window where the
+server had a stale environment snapshot and could not reach 0G Storage. Their
+records are intact locally; only the upload is missing.
+
+Every score improvement but one arrived on an **EXPLORE** episode:
+
+```
+ep0  seed     −20.00
+ep1  seed     137.80   <- best
+ep6  EXPLORE  139.51   <- best
+ep9  EXPLORE  142.46   <- best
+```
+
+#### Verifying the 0G Storage lineage
+
+Each episode is uploaded to 0G Storage and linked to the previous root hash, so
+the chain is a replayable, content-addressed history. Each write is itself a
+transaction on 0G Galileo. Fetched back from the network, not from local disk:
+
+```
+$ curl "localhost:3000/api/agent/lineage?rootHash=0x70c52af7bcf7537e71c8e22ff727b36963ffea0dcd7df9ad2594e123878e8aff"
+
+kind         : AquaAgentEpisode
+schemaVersion: 1
+agent        : 0x954Bd97286D0c95fF799364EA9C9e6D30a3aF676
+episode      : 30   score 141.676
+prevRootHash : 0x3ccdcbf3e6dc4e7b3f9dc33d7a2772c5f4d6675497ea2121cb2d79dcc2a34bc5
+policy       : {version: 7, callFraction: 0.769, ammFraction: 0.181, pullAggression: 0.875}
+```
+
+Explorers: [chainscan-galileo.0g.ai](https://chainscan-galileo.0g.ai) ·
+[storagescan-galileo.0g.ai](https://storagescan-galileo.0g.ai)
+
+#### Honest limits
+
+- **It converges, then flatlines.** After ep9 the score sits at 142.46 — a real
+  optimum for this scoring surface, not a bug, but it is not still improving.
+- **No settlement P&L.** Sepolia cannot time-warp, so the agent never reaches
+  expiry. The score measures how well a position is *constructed*, not how it
+  eventually paid out.
+- **Reference price is fixed at 2000**, not oracle-fed — the agent is scored on
+  collateral management, not price prediction.
+- **The agent is its own counterparty**, so premium is a bounded bonus term
+  rather than real revenue.
 
 ## Aqua address
 
