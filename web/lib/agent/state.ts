@@ -136,6 +136,7 @@ export function publicState(state: AgentState) {
       score: e.score,
       accepted: e.accepted,
       rootHash: e.rootHash ?? null,
+      storageError: e.storageError ?? null,
       compute: e.compute ?? null,
     })),
   };

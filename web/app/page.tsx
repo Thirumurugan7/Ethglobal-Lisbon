@@ -50,6 +50,7 @@ export default function Landing() {
           <a className={styles.navLink} href="#architecture">Architecture</a>
           <a className={styles.navLink} href="#strategies">Strategies</a>
           <a className={styles.navLink} href="#proof">On-chain</a>
+          <Link className={styles.navLink} href="/agent">Agent</Link>
           <Link href="/studio" className={`${styles.btnPrimary} ${styles.navCta}`}>
             Launch app
           </Link>

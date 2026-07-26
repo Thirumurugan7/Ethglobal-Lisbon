@@ -43,6 +43,9 @@ export default function Studio() {
           </div>
         </Link>
         <div className={s.headerRight}>
+          <Link href="/agent" className={s.brandSub} style={{ textDecoration: "none" }}>
+            Agent Studio →
+          </Link>
           <NetworkSwitcher />
           <ConnectButton showBalance={false} chainStatus="icon" accountStatus="address" />
         </div>
