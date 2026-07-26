@@ -48,15 +48,13 @@ first use.
 3. **`/api/agent/run` has no authentication.** It is a public POST that spends
    real Sepolia gas and 0G inference quota. Do not expose it with a funded key.
 
-**Recommended for the demo:** deploy the landing page and `/studio` to Vercel,
-and run `/agent` locally. An autonomous agent holding a hot private key does not
-belong on a public URL.
+**On Vercel:** deploy the landing page and `/studio`, and run `/agent` elsewhere.
 
-**If the agent must be hosted:** use a stateful host (Railway, Render, Fly.io)
-where the filesystem persists and functions are not time-boxed, *or* replace the
-four functions in `state.ts` (`listAgentIds`, `getAgentKey`, `loadState`,
-`saveState`) with a KV store, split the episode across several sub-60 s calls,
-and put a shared-secret header on the run route.
+**On your own server (VPS, Railway, Render, Fly.io): everything works, agent
+included.** A normal Linux host has a persistent filesystem and no function
+timeout, which removes blockers 1 and 2 entirely — no code changes needed. See
+[Self-hosted server](#self-hosted-server-full-app-including-the-agent) below.
+Blocker 3 (auth) still applies and is addressed there.
 
 ## Vercel configuration
 
@@ -137,6 +135,127 @@ If the build succeeds but the URL 404s, the build is not the problem — check:
 vercel ls              # list deployments and their URLs
 vercel inspect <url>   # see which commit and alias a deployment has
 ```
+
+## Self-hosted server (full app, including the agent)
+
+This is the only way to run **everything**. A normal server keeps its
+filesystem between requests and does not time-box responses, so the agent's
+`.agent/` state and its 81–97 s episodes both work unchanged.
+
+### One-time setup
+
+```bash
+# Node 20+ (the app is built and tested on Node 23)
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt-get install -y nodejs git
+
+git clone https://github.com/Thirumurugan7/Ethglobal-Lisbon.git
+cd Ethglobal-Lisbon/web
+npm install
+```
+
+### Environment
+
+Create `web/.env.local` on the server — it is gitignored, so it never arrives
+with the clone:
+
+```bash
+cat > .env.local <<'EOF'
+ZG_ROUTER_API_KEY=sk-...          # 0G Compute key
+ZG_PRIVATE_KEY=...                # funds 0G Storage writes (testnet only)
+ZG_ROUTER_BASE_URL=https://router-api-testnet.integratenetwork.work/v1
+ZG_MODEL=qwen2.5-omni             # read by /api/advisor
+ZG_ROUTER_MODEL=qwen2.5-omni      # read by the agent brain
+AGENT_RUN_SECRET=<long-random-string>   # see "Protect the run route" below
+EOF
+chmod 600 .env.local
+```
+
+**`next build` bakes env values into the server bundle.** Write `.env.local`
+*before* building, and rebuild after any change — the same stale-snapshot trap
+described above.
+
+### Build and run
+
+```bash
+npm run build
+npm run start          # serves on :3000
+```
+
+Keep it alive with a process manager:
+
+```bash
+sudo npm i -g pm2
+pm2 start npm --name aqua-web -- run start
+pm2 save && pm2 startup     # restart on reboot
+pm2 logs aqua-web
+```
+
+Put nginx in front for TLS:
+
+```nginx
+server {
+  server_name your-domain.com;
+  location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection 'upgrade';
+    proxy_set_header Host $host;
+    # An episode takes 81-97s; the default 60s proxy timeout would cut it off
+    # mid-run and orphan an on-chain reservation.
+    proxy_read_timeout 300s;
+    proxy_send_timeout 300s;
+  }
+}
+```
+
+```bash
+sudo certbot --nginx -d your-domain.com
+```
+
+### Protect the run route
+
+`/api/agent/run` spends real Sepolia gas and 0G quota. On a public host it must
+not be open. The smallest sufficient fix, in `web/app/api/agent/run/route.ts`:
+
+```ts
+export async function POST(req: Request) {
+  const secret = process.env.AGENT_RUN_SECRET;
+  if (secret && req.headers.get("x-agent-secret") !== secret) {
+    return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
+  }
+  // ...existing body
+}
+```
+
+…with the browser sending `"x-agent-secret"` from a value the operator pastes in
+once. Alternatively, keep the agent routes off the public internet entirely by
+binding to localhost and reaching them over an SSH tunnel.
+
+### Deploying updates
+
+```bash
+cd Ethglobal-Lisbon
+git pull origin main
+cd web && npm install && npm run build
+pm2 restart aqua-web
+```
+
+Restarting mid-episode orphans an on-chain reservation the next episode cannot
+release. **Stop the loop in the UI and let the current episode finish before
+restarting.**
+
+### What the server needs to reach
+
+| Destination | Why |
+|---|---|
+| `router-api-testnet.integratenetwork.work` | 0G Compute inference |
+| `evmrpc-testnet.0g.ai` | 0G chain (storage fees) |
+| `indexer-storage-testnet-turbo.0g.ai` | 0G Storage upload/download |
+| a Sepolia RPC | all agent transactions and reads |
+
+The agent's wallet needs Sepolia ETH — about **0.0016 ETH per episode**.
 
 ### Run locally
 

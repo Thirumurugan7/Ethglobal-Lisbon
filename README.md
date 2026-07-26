@@ -93,6 +93,81 @@ Stated plainly rather than buried:
    own reservation on purpose. Nothing in this design — or in Aqua — prevents
    a maker from doing that to themselves.
 
+## What's built
+
+Everything below runs today. Deployment specifics are in
+[`DEPLOYMENT.md`](DEPLOYMENT.md).
+
+### Contracts (Sepolia, live)
+
+| Piece | What it does |
+|---|---|
+| `SolvencyGuard` | reservations keyed by `(maker, token, app, strategyHash)`; no owner, no allowlist, no upgrade key |
+| `CoveredCallApp` | sell / exercise / expire; reserves on `buy()` |
+| `GuardedXYCApp` | constant-product AMM with a solvency post-condition |
+| `TokenizedCoveredCallApp` + `OptionToken` | one fungible ERC-20 per option series |
+| SwapVM router | custom-opcode router for the tokenized-option secondary market |
+
+### Web app (`web/`, Next.js)
+
+| Route | What it is |
+|---|---|
+| `/` | landing page |
+| `/studio` | manual trading: covered call, guarded AMM, and tokenized flows, with a live headroom gauge and an activity log |
+| `/agent` | autonomous self-improving agent (below) |
+
+### 0G Compute — Risk Advisor (`/api/advisor`)
+
+A panel in `/studio` that reads your live position from the guard —
+`headroom`, `totalReserved`, `pctCommitted`, `daysToExpiry` — sends that
+snapshot to **0G Compute**, and returns a structured assessment:
+
+```json
+{ "riskLevel": "HIGH",
+  "headline": "High risk due to near-expiry covered call.",
+  "summary":  "...",
+  "findings": ["pctCommitted = 87"],
+  "actions":  ["..."] }
+```
+
+It advises only; it never moves funds. The guard remains the authority.
+
+> **Known limitation:** the advisor does not validate the model's output against
+> its own inputs. In testing it has misquoted a number it was given
+> (`daysToExpiry: 1254` reported back as `1`). Treat its prose as commentary,
+> not as a reading of the numbers. The agent below does not share this flaw — its
+> outputs are checked against bounds derived from `SolvencyGuard`.
+
+### 0G Compute + 0G Storage — the autonomous agent (`/agent`)
+
+A self-improving agent modelled on [karpathy/autoresearch](https://github.com/karpathy/autoresearch):
+propose → execute → score → keep-or-discard, repeated.
+
+- **Thinks** on 0G Compute: proposes a policy from the history of past episodes
+  and their scores.
+- **Acts** on Sepolia with its own funded wallet — mint, approve, ship, sell,
+  seed the AMM, pull collateral, settle. No human in the loop once launched.
+- **Scores** from chain state only: capital efficiency, headroom discipline,
+  bounded premium and fee terms, minus a penalty per revert. Unfakeable, because
+  `totalReserved` only rises if the guard actually admitted a reservation.
+- **Remembers** on 0G Storage: every episode is uploaded and linked to the
+  previous root hash, so the lineage is a replayable, content-addressed history.
+  Each write is itself a transaction on 0G Galileo.
+- **Explores**: an explore/exploit schedule with plateau detection, because a
+  pure "beat your best" loop converges on the incumbent and stops learning.
+
+Protocol rules are enforced in code, not just prompted (`web/lib/agent/protocol.ts`):
+the position is derived from chain state rather than assumed, reservations are
+pre-checked against headroom before gas is spent, and AMM pulls are capped at
+headroom.
+
+Multiple agents can run at once. They cannot share a wallet — `totalReserved` is
+global per maker, so agents on one address would consume each other's headroom —
+so each gets its own address and its own funding.
+
+Measured: score climbed **137.80 → 142.46**, capital efficiency **86.7% → 90.9%**,
+with every improvement arriving on an EXPLORE episode.
+
 ## Aqua address
 
 Two addresses appear in upstream sources for the same protocol:
