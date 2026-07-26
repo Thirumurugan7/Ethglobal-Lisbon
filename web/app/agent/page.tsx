@@ -136,7 +136,7 @@ export default function AgentStudio() {
         <Link href="/" className={s.brand} style={{ textDecoration: "none", color: "inherit" }}>
           <Logo size={28} />
           <div>
-            <div className={s.brandName}>Agent Studio</div>
+            <div className={s.brandName}>Superpose</div>
             <div className={s.brandSub}>‹ back to home</div>
           </div>
         </Link>
