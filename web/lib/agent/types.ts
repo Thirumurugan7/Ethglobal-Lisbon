@@ -93,6 +93,8 @@ export interface Episode {
   accepted: boolean;
   /** 0G Storage root hash of this episode record. */
   rootHash?: string;
+  /** Why this episode is not on 0G, when it isn't. Not a run failure. */
+  storageError?: string;
   /** How this policy was chosen: refining the incumbent, probing, or escaping a plateau. */
   mode?: "EXPLOIT" | "EXPLORE" | "ESCAPE";
   /** 0G Compute trace for the decisions made this episode. */

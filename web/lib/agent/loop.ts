@@ -85,7 +85,10 @@ export async function runEpisode(agentId: string): Promise<EpisodeReport> {
     // Persist after every single action so a poll mid-episode sees the feed
     // grow in real time instead of waiting for the whole run to finish.
     if (state.live) {
-      state.live.actions = [...exec.results, r].slice(-16);
+      // `r` is already in exec.results — send() appends before invoking this
+      // callback, so re-adding it would duplicate the newest row.
+      void r;
+      state.live.actions = exec.results.slice(-16);
       saveState(agentId, state);
     }
   });
@@ -224,8 +227,9 @@ export async function runEpisode(agentId: string): Promise<EpisodeReport> {
     episode.rootHash = stored.rootHash;
     state.lineage.push({ version: policy.version, rootHash: stored.rootHash, score: score.total, accepted });
   } catch (err) {
+    // Degraded, not failed: keep the episode and note why it is unarchived.
     episode.rootHash = undefined;
-    state.lastError = `0G Storage write failed (episode kept locally): ${(err as Error).message}`;
+    episode.storageError = (err as Error).message;
   }
 
   // 7. KEEP OR DISCARD — the autoresearch move. Only a better score is adopted.
@@ -237,6 +241,9 @@ export async function runEpisode(agentId: string): Promise<EpisodeReport> {
   state.episodes.push(episode);
   state.status = "idle";
   state.live = null;
+  // Clear any earlier failure: the agent has just completed an episode, so a
+  // stale banner would misreport a healthy run as broken.
+  state.lastError = undefined;
   saveState(agentId, state);
 
   return { ok: true, episode };
