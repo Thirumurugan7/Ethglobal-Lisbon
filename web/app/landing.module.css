@@ -433,6 +433,21 @@
   line-height: 1.58;
 }
 
+/* AI on 0G CTA row */
+.aiCta {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  margin-top: 1.8rem;
+  flex-wrap: wrap;
+}
+.aiCtaNote {
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  max-width: 30rem;
+}
+
 /* guard highlight */
 .guard {
   position: relative;

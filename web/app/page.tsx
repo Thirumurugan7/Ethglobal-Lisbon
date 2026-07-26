@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import styles from "./landing.module.css";
 import { Reveal } from "@/components/Reveal";
-import { Logo, IconCall, IconAmm, IconToken, IconShield, IconWallet } from "@/components/icons";
+import { Logo, IconCall, IconAmm, IconToken, IconShield, IconWallet, IconSpark, IconLoop } from "@/components/icons";
 
 const ETHERSCAN = "https://sepolia.etherscan.io/tx/";
 
@@ -49,6 +49,7 @@ export default function Landing() {
           <a className={styles.navLink} href="#how">How it works</a>
           <a className={styles.navLink} href="#architecture">Architecture</a>
           <a className={styles.navLink} href="#strategies">Strategies</a>
+          <a className={styles.navLink} href="#ai">AI on 0G</a>
           <a className={styles.navLink} href="#proof">On-chain</a>
           <Link className={styles.navLink} href="/agent">Agent</Link>
           <Link href="/studio" className={`${styles.btnPrimary} ${styles.navCta}`}>
@@ -62,7 +63,7 @@ export default function Landing() {
         <div className={styles.heroInner}>
           <Reveal>
             <span className={styles.eyebrow}>
-              <span className={styles.dot} /> Built on 1inch Aqua and SwapVM
+              <span className={styles.dot} /> Built on 1inch Aqua, SwapVM, and 0G
             </span>
             <h1 className={styles.title}>
               One pool of collateral.
@@ -71,8 +72,8 @@ export default function Landing() {
             </h1>
             <p className={styles.subtitle}>
               Superpose lets a single balance back a covered call, an automated market maker, and a tokenized option
-              at the same time. Your tokens never leave your wallet, and a solvency guard makes over-commitment
-              impossible.
+              at the same time, kept solvent by an on-chain guard. On top, a verifiable AI on 0G reads your risk, and a
+              self-improving agent can run the whole position for you. Trustless settlement, trustless intelligence.
             </p>
             <div className={styles.heroCtas}>
               <Link href="/studio" className={styles.btnPrimary}>
@@ -265,6 +266,43 @@ export default function Landing() {
         </Reveal>
       </section>
 
+      {/* ---------- AI on 0G ---------- */}
+      <section id="ai" className={styles.section}>
+        <Reveal>
+          <span className={styles.kicker}>Intelligence on 0G</span>
+          <h2 className={styles.h2}>A brain as trustless as the settlement</h2>
+          <p className={styles.lede}>
+            The guard is powerful but only ever says no, and only at the last instant. Superpose adds the foresight it
+            cannot have, on 0G. Both the advisor and the autonomous agent reason on 0G Compute, so the intelligence is
+            verifiable, not a hidden API.
+          </p>
+        </Reveal>
+        <div className={styles.features}>
+          <Reveal className={styles.feature}>
+            <div className={styles.featureIcon}><IconSpark /></div>
+            <div className={styles.featureTitle}>AI Risk Manager</div>
+            <div className={styles.featureText}>
+              Inside the studio, it reads your live position (free headroom, what is reserved, time to expiry) and
+              returns a risk read with TEE-attested provenance. Advisory only: it never moves funds, so the guard stays
+              the authority. AI proposes, the guard disposes.
+            </div>
+          </Reveal>
+          <Reveal delay={110} className={styles.feature}>
+            <div className={styles.featureIcon}><IconLoop /></div>
+            <div className={styles.featureTitle}>Self-improving agent</div>
+            <div className={styles.featureText}>
+              An autonomous agent proposes a policy on 0G Compute, runs real transactions, is scored against the guard,
+              and writes every episode to 0G Storage. Because over-pulls are penalized, it measurably learns to respect
+              the guard, and its whole learning history is a replayable lineage on 0G Chain.
+            </div>
+          </Reveal>
+        </div>
+        <div className={styles.aiCta}>
+          <Link href="/agent" className={styles.btnPrimary}>Meet the agent</Link>
+          <span className={styles.aiCtaNote}>0G Compute for thinking, 0G Storage for memory, 0G Chain for the lineage.</span>
+        </div>
+      </section>
+
       {/* ---------- proof ---------- */}
       <section id="proof" className={styles.section}>
         <Reveal>
@@ -297,7 +335,7 @@ export default function Landing() {
       </Reveal>
 
       <footer className={styles.footer}>
-        Superpose. Shared-collateral options and AMM on 1inch Aqua and SwapVM. Built for ETHGlobal.
+        Superpose. Shared-collateral options and AMM on 1inch Aqua and SwapVM, with verifiable AI on 0G. Built for ETHGlobal.
       </footer>
     </div>
   );

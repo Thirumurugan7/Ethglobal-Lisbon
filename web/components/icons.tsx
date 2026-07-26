@@ -85,6 +85,33 @@ export function IconWallet({ size = 22 }: { size?: number }) {
   );
 }
 
+/** Spark glyph for the AI advisor. */
+export function IconSpark({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+      <defs>
+        <Grad id="gSpark" />
+      </defs>
+      <path d="M12 3.5c.6 3.6 1.4 4.4 5 5-3.6.6-4.4 1.4-5 5-.6-3.6-1.4-4.4-5-5 3.6-.6 4.4-1.4 5-5Z" stroke="url(#gSpark)" {...base} />
+      <path d="M18.5 13.5c.3 1.6.7 2 2.3 2.3-1.6.3-2 .7-2.3 2.3-.3-1.6-.7-2-2.3-2.3 1.6-.3 2-.7 2.3-2.3Z" stroke="url(#gSpark)" {...base} />
+    </svg>
+  );
+}
+
+/** Loop glyph for the self-improving agent. */
+export function IconLoop({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+      <defs>
+        <Grad id="gLoop" />
+      </defs>
+      <path d="M20 12a8 8 0 1 1-2.3-5.6" stroke="url(#gLoop)" {...base} />
+      <path d="M18 3.5V7h-3.5" stroke="url(#gLoop)" {...base} />
+      <circle cx="12" cy="12" r="2.4" stroke="url(#gLoop)" {...base} />
+    </svg>
+  );
+}
+
 /** Small shield glyph for the guard sections. */
 export function IconShield({ size = 20 }: { size?: number }) {
   return (
